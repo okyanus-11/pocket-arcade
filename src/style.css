@@ -28,3 +28,6 @@
 .arcade-canvas-wrap{width:100%;display:flex;justify-content:center;margin:20px auto}.arcade-canvas-wrap canvas{display:block;width:min(100%,420px);height:auto;border:1px solid #3d3e57;border-radius:10px;background:#202235;touch-action:none}
 
 .nonogram-wrap{display:flex;justify-content:center;align-items:flex-end;gap:8px;margin:28px auto}.nonogram-col-clues{display:grid;grid-template-rows:repeat(6,39px);align-items:center;justify-items:center;color:#b9aaff;font:12px ui-monospace,monospace}.nonogram-main{display:grid;gap:6px}.nonogram-top-clues{display:grid;grid-template-columns:repeat(5,39px);height:24px;align-items:center;justify-items:center;color:#b9aaff;font:12px ui-monospace,monospace}.nonogram-board{display:grid;grid-template-columns:repeat(5,39px);gap:3px}.nonogram-cell{width:39px;height:39px;border:1px solid #55516f;border-radius:5px;background:#28293d;color:#ffb4c5;font-size:22px;font-weight:800}.nonogram-cell.filled{background:#a99cff;border-color:#d0c6ff}.nonogram-cell.cross{color:#ff9ab1}
+
+:focus-visible{outline:2px solid #b9aaff!important;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
