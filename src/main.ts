@@ -19,7 +19,7 @@ const state = { query: "", category: "All", view: "Home", active: "", favorites:
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 function shell(content: string) {
   app.innerHTML = `<aside class="sidebar"><a class="brand" href="#"><span class="brand-mark">P</span><span>pocket<span class="muted">arcade</span></span></a><nav>${["Home","Games","Favorites","Achievements","Statistics","Settings"].map(v=>`<button class="nav-item ${state.view===v?"selected":""}" data-view="${v}"><span>${({Home:"⌂",Games:"▦",Favorites:"♡",Achievements:"✦",Statistics:"▥",Settings:"⚙"} as Record<string,string>)[v]}</span>${v}</button>`).join("")}</nav><div class="sidebar-foot"><span class="online-dot"></span> Offline-first by design</div></aside><main><header><div><p class="eyebrow">YOUR PERSONAL GAME ROOM</p><h1>${state.view==="Game"?esc(games.find(g=>g.id===state.active)?.name ?? "Game"):state.view}</h1></div><div class="header-pill">21 <span>GAMES</span></div></header>${content}</main>`;
-  app.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(b=>b.addEventListener("click",()=>{state.view=b.dataset.view!;state.active="";render()}));
+  app.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(b=>b.addEventListener("click",()=>{cleanupActiveGame();state.view=b.dataset.view!;state.active="";render()}));
 }
 function card(g: Game) { return `<article class="game-card"><div class="card-top"><span class="game-icon">${g.icon}</span><button class="fav ${state.favorites.has(g.id)?"on":""}" data-fav="${g.id}" aria-label="Toggle favorite">${state.favorites.has(g.id)?"♥":"♡"}</button></div><div class="card-copy"><span class="tag">${g.category}</span><h3>${g.name}</h3><p>${g.description}</p></div><div class="card-bottom"><span class="status ${g.status}">${g.status==="ready"?"PLAYABLE":"IN DEVELOPMENT"}</span><button class="play" data-play="${g.id}">${g.status==="ready"?"Play →":"Preview"}</button></div></article>`; }
 function getDailyGame(){const pool=games.filter(g=>g.status==='ready');const day=Math.floor(Date.now()/86400000);return pool[day%pool.length];}
@@ -301,6 +301,18 @@ function toggleNonogram(i:number,flag=false){if(nonogramWon)return;if(flag)nonog
 function checkNonogram(){if(nonogramMarks.every((v,i)=>nonogramSolution[i]===1?v===1:v!==1)){nonogramWon=true;recordWin('nonogram');}drawNonogram();}
 function drawNonogram(){const el=document.querySelector('#nonogramBoard');if(el)el.innerHTML=nonogramMarks.map((v,i)=>'<button class="nonogram-cell '+(v===1?'filled':v===2?'cross':'')+'" data-nono="'+i+'">'+(v===2?'×':'')+'</button>').join('');const status=document.querySelector('#nonogramStatus');if(status)status.textContent=nonogramWon?'Picture revealed! You win.':'Fill the cells to match the row and column clues. Right-click to mark an empty cell.';}
 function renderNonogram(){return '<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">PUZZLE · PICTURE LOGIC</p><h2>Nonogram.</h2><p>Numbers tell you how many consecutive filled cells appear in each row and column.</p></div><button class="secondary" id="nonoReset">New puzzle ↻</button></div><div class="nonogram-wrap"><div class="nonogram-col-clues"><span></span><span>1</span><span>3</span><span>5</span><span>3</span><span>1</span></div><div class="nonogram-main"><div class="nonogram-top-clues"><span>1</span><span>3</span><span>5</span><span>3</span><span>1</span></div><div id="nonogramBoard" class="nonogram-board">'+nonogramMarks.map((v,i)=>'<button class="nonogram-cell '+(v===1?'filled':v===2?'cross':'')+'" data-nono="'+i+'">'+(v===2?'×':'')+'</button>').join('')+'</div></div></div><p id="nonogramStatus" class="game-status">Fill the cells to match the clues.</p><div class="nim-actions"><button class="primary" id="nonoCheck">Check solution</button></div></section>';}
+function cleanupActiveGame(){
+ if(snakeTimer)clearInterval(snakeTimer);snakeTimer=undefined;snakeStarted=false;
+ if(blockTimer)clearInterval(blockTimer);blockTimer=undefined;blockStarted=false;
+ if(pongTimer)clearInterval(pongTimer);pongTimer=undefined;pongRunning=false;
+ if(breakoutTimer)clearInterval(breakoutTimer);breakoutTimer=undefined;breakoutRunning=false;
+ if(skyTimer)clearInterval(skyTimer);skyTimer=undefined;skyRunning=false;
+ if(simonTimer)clearTimeout(simonTimer);simonTimer=undefined;simonSequence=[];simonLocked=false;simonFlash=-1;
+ if(memoryTimer)clearTimeout(memoryTimer);memoryTimer=undefined;memoryLocked=false;
+ if(reactionTimeout)clearTimeout(reactionTimeout);reactionTimeout=undefined;reactionState="idle";
+ if(typingInterval)clearInterval(typingInterval);typingInterval=undefined;typingActive=false;
+}
+window.addEventListener("pagehide",cleanupActiveGame);
 function render(){if(state.view==="Game"){shell(gameView());}else if(state.view==="Home"||state.view==="Games"||state.view==="Favorites"){shell(library());}else if(state.view==="Statistics"){shell(statsPage());}else if(state.view==="Achievements"){shell(achievementsPage());}else if(state.view==="Settings"){shell(settingsPage());}else{shell(library());}
  app.querySelectorAll<HTMLButtonElement>("[data-nono]").forEach(b=>{b.addEventListener("click",()=>toggleNonogram(Number(b.dataset.nono)));b.addEventListener("contextmenu",e=>{e.preventDefault();toggleNonogram(Number(b.dataset.nono),true);});});
  app.querySelector<HTMLButtonElement>("#nonoCheck")?.addEventListener("click",checkNonogram);
@@ -331,7 +343,7 @@ function render(){if(state.view==="Game"){shell(gameView());}else if(state.view=
  app.querySelector<HTMLButtonElement>("#mineReset")?.addEventListener("click",()=>{resetMines();render()});
  app.querySelectorAll<HTMLButtonElement>("[data-connect]").forEach(b=>b.addEventListener("click",()=>dropConnect(Number(b.dataset.connect))));
  app.querySelector<HTMLButtonElement>("#connectReset")?.addEventListener("click",()=>{resetConnect();winRecorded=false;render()});
- app.querySelector<HTMLButtonElement>("[data-daily]")?.addEventListener("click",()=>{state.active=getDailyGame().id;state.view="Game";winRecorded=false;recordPlay(state.active);render()});
+ app.querySelector<HTMLButtonElement>("[data-daily]")?.addEventListener("click",()=>{cleanupActiveGame();state.active=getDailyGame().id;state.view="Game";winRecorded=false;recordPlay(state.active);render()});
  app.querySelector<HTMLButtonElement>("#clearData")?.addEventListener("click",()=>{if(confirm("Clear all Pocket Arcade data stored in this browser?")){localStorage.removeItem("pa-stats");localStorage.removeItem("pa-favorites");localStorage.removeItem("pa-2048-best");location.reload();}});
  app.querySelectorAll<HTMLButtonElement>("[data-light]").forEach(b=>b.addEventListener("click",()=>{toggleLight(Number(b.dataset.light));drawLights()}));
  app.querySelector<HTMLButtonElement>("#lightsReset")?.addEventListener("click",()=>{resetLights();winRecorded=false;drawLights()});
@@ -345,7 +357,7 @@ function render(){if(state.view==="Game"){shell(gameView());}else if(state.view=
  app.querySelector<HTMLButtonElement>("#ticReset")?.addEventListener("click",()=>{resetTicTacToe();winRecorded=false;render()});
  app.querySelectorAll<HTMLButtonElement>("[data-memory]").forEach(b=>b.addEventListener("click",()=>memoryPick(Number(b.dataset.memory))));
  app.querySelector<HTMLButtonElement>("#memoryReset")?.addEventListener("click",()=>{resetMemory();winRecorded=false;render()});
- app.querySelectorAll<HTMLButtonElement>("[data-play]").forEach(b=>b.addEventListener("click",()=>{state.active=b.dataset.play!;state.view="Game";winRecorded=false;recordPlay(state.active);render()}));
+ app.querySelectorAll<HTMLButtonElement>("[data-play]").forEach(b=>b.addEventListener("click",()=>{cleanupActiveGame();state.active=b.dataset.play!;state.view="Game";winRecorded=false;recordPlay(state.active);render()}));
  app.querySelectorAll<HTMLButtonElement>("[data-fav]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.fav!;state.favorites.has(id)?state.favorites.delete(id):state.favorites.add(id);localStorage.setItem("pa-favorites",JSON.stringify([...state.favorites]));render()}));
  app.querySelectorAll<HTMLButtonElement>("[data-category]").forEach(b=>b.addEventListener("click",()=>{state.category=b.dataset.category!;render()}));
  const search=app.querySelector<HTMLInputElement>("#search");search?.addEventListener("input",()=>{state.query=search.value;const pos=search.selectionStart;render();
