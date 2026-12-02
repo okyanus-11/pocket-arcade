@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import "./style.css";
 import { hasMoves, moveBoard, spawnTile, type Direction } from "./games/2048/engine";
+import { Chess, type Square } from "chess.js";
 
 type Category = "Arcade" | "Puzzle" | "Strategy" | "Quick";
 type Game = { id: string; name: string; category: Category; description: string; icon: string; status: "ready" | "in-progress" };
@@ -26,7 +27,7 @@ const games: Game[] = [
   ["simon","Simon","Quick","Repeat the growing light sequence.","🎛️"],
   ["reaction-test","Reaction Test","Quick","Measure how quickly you react.","⚡"],
   ["typing-sprint","Typing Sprint","Quick","Type fast and accurately.","⌨️"]
-].map(([id,name,category,description,icon]) => ({id,name,category:category as Category,description,icon,status:["2048","tic-tac-toe","memory-match","lights-out","nim","reaction-test","typing-sprint","minesweeper","connect-four","simon","sudoku","maze-escape","reversi","checkers","snake"].includes(id)?"ready":"in-progress"} as Game));
+].map(([id,name,category,description,icon]) => ({id,name,category:category as Category,description,icon,status:["2048","tic-tac-toe","memory-match","lights-out","nim","reaction-test","typing-sprint","minesweeper","connect-four","simon","sudoku","maze-escape","reversi","checkers","snake","chess"].includes(id)?"ready":"in-progress"} as Game));
 
 type PlayerStats = { gamesPlayed:number; gamesWon:number; uniqueGames:string[]; winsByGame:Record<string,number> };
 function loadStats():PlayerStats { try { return JSON.parse(localStorage.getItem('pa-stats')||'null') || {gamesPlayed:0,gamesWon:0,uniqueGames:[],winsByGame:{}}; } catch { return {gamesPlayed:0,gamesWon:0,uniqueGames:[],winsByGame:{}}; } }
@@ -68,6 +69,7 @@ function gameView() {
  if(g.id==="reversi") return renderReversi();
  if(g.id==="checkers") return renderCheckers();
  if(g.id==="snake") return renderSnake();
+ if(g.id==="chess") return renderChess();
  return `<section class="game-panel"><div class="game-placeholder"><span>${g.icon}</span><h2>${g.name}</h2><p>${g.description}</p><p class="notice">This game is in the implementation queue. The library is being built incrementally; it is not being presented as finished.</p><button class="primary" data-view="Games">Back to games</button></div></section>`;
 }
 let board:number[]=[];
@@ -275,9 +277,16 @@ function startSnake(){resetSnake();snakeStarted=true;drawSnake();snakeTimer=wind
 function tickSnake(){if(!snakeStarted||snakeOver)return;snakeDirection=snakeNextDirection;const head=snakeBody[0],row=Math.floor(head/12),col=head%12,delta=snakeDirection===0?-12:snakeDirection===1?1:snakeDirection===2?12:-1;const next=head+delta;const nr=Math.floor(next/12),nc=next%12;if(nr<0||nr>=12||nc<0||nc>=12||snakeBody.includes(next)&&next!==snakeBody[snakeBody.length-1]){snakeOver=true;if(snakeTimer)clearInterval(snakeTimer);drawSnake();return;}snakeBody.unshift(next);if(next===snakeFood){snakeScore++;if(snakeScore>=10){snakeOver=true;recordWin('snake');if(snakeTimer)clearInterval(snakeTimer);}else placeSnakeFood();}else snakeBody.pop();drawSnake();}
 function drawSnake(){const el=document.querySelector('#snakeBoard');if(el)el.innerHTML=Array.from({length:144},(_,i)=>'<div class="snake-cell '+(snakeBody.includes(i)?'body':'')+(snakeBody[0]===i?' head':'')+(snakeFood===i?' food':'')+'"></div>').join('');const status=document.querySelector('#snakeStatus');if(status)status.textContent=snakeOver?(snakeScore>=10?'Ten apples! You win!':'Game over · Score '+snakeScore+' · Restart to try again.'):'Score '+snakeScore+' / 10 · Use arrow keys or WASD.';}
 function renderSnake(){if(!snakeStarted&&!snakeOver)resetSnake();return '<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">ARCADE · CLASSIC</p><h2>Snake.</h2><p>Eat ten apples. Do not hit the walls or your tail.</p></div><button class="secondary" id="snakeStart">Start / Restart ↻</button></div><p id="snakeStatus" class="game-status">Score 0 / 10 · Use arrow keys or WASD.</p><div id="snakeBoard" class="snake-board">'+Array.from({length:144},(_,i)=>'<div class="snake-cell '+(snakeBody.includes(i)?'body':'')+(snakeBody[0]===i?' head':'')+(snakeFood===i?' food':'')+'"></div>').join('')+'</div><div class="direction-pad"><button data-snake-dir="0">↑</button><div><button data-snake-dir="3">←</button><button data-snake-dir="2">↓</button><button data-snake-dir="1">→</button></div></div></section>';}
+const chessGame=new Chess();let chessSelected:Square|null=null;
+function resetChess(){chessGame.reset();chessSelected=null;winRecorded=false;}
+function clickChess(square:Square){if(chessGame.isGameOver())return;const piece=chessGame.get(square);if(chessSelected){const moves=chessGame.moves({square:chessSelected,verbose:true});if(moves.some(m=>m.to===square)){chessGame.move({from:chessSelected,to:square,promotion:'q'});chessSelected=null;if(chessGame.isCheckmate())recordWin('chess');drawChess();return;}}if(piece&&piece.color===chessGame.turn())chessSelected=square;else chessSelected=null;drawChess();}
+function drawChess(){const legal=new Set(chessSelected?chessGame.moves({square:chessSelected,verbose:true}).map(m=>m.to):[]);const board=chessGame.board();const el=document.querySelector('#chessBoard');if(el)el.innerHTML=board.map((row,r)=>row.map((piece,c)=>{const square=('abcdefgh'[c]+(8-r)) as Square;return '<button class="chess-cell '+((r+c)%2?'dark':'light')+(chessSelected===square?' selected':'')+(legal.has(square)?' target':'')+'" data-chess="'+square+'">'+(piece?'<span class="chess-piece '+(piece.color==='w'?'white':'black')+'">'+({'p':'♟','n':'♞','b':'♝','r':'♜','q':'♛','k':'♚'}[piece.type])+'</span>':'')+'</button>';}).join('')).join('');const status=document.querySelector('#chessStatus');if(status)status.textContent=chessGame.isCheckmate()?'Checkmate! '+(chessGame.turn()==='w'?'Black':'White')+' wins.':chessGame.isDraw()?'Draw game.':(chessGame.turn()==='w'?'White':'Black')+' to move'+(chessGame.isCheck()?' · CHECK':'');}
+function renderChess(){return '<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">STRATEGY · TWO PLAYERS</p><h2>Chess.</h2><p>Full legal move validation, check, checkmate, castling, en passant, and queen promotion.</p></div><button class="secondary" id="chessReset">New game ↻</button></div><p id="chessStatus" class="game-status">White to move.</p><div id="chessBoard" class="chess-board">'+chessGame.board().map((row,r)=>row.map((piece,c)=>'<div class="chess-cell '+((r+c)%2?'dark':'light')+'">'+(piece?'<span class="chess-piece '+(piece.color==='w'?'white':'black')+'">'+({'p':'♟','n':'♞','b':'♝','r':'♜','q':'♛','k':'♚'}[piece.type])+'</span>':'')+'</div>').join('')).join('')+'</div></section>';}
 function render(){if(state.view==="Game"){shell(gameView());}else if(state.view==="Home"||state.view==="Games"||state.view==="Favorites"){shell(library());}else if(state.view==="Statistics"){shell(statsPage());}else if(state.view==="Achievements"){shell(achievementsPage());}else if(state.view==="Settings"){shell(settingsPage());}else{shell(library());}
  app.querySelector<HTMLButtonElement>("#snakeStart")?.addEventListener("click",startSnake);
  app.querySelectorAll<HTMLButtonElement>("[data-snake-dir]").forEach(b=>b.addEventListener("click",()=>{const d=Number(b.dataset.snakeDir);if(Math.abs(d-snakeDirection)!==2)snakeNextDirection=d;if(!snakeStarted&&!snakeOver)startSnake()}));
+ app.querySelectorAll<HTMLButtonElement>("[data-chess]").forEach(b=>b.addEventListener("click",()=>clickChess(b.dataset.chess as Square)));
+ app.querySelector<HTMLButtonElement>("#chessReset")?.addEventListener("click",()=>{resetChess();render()});
  app.querySelectorAll<HTMLButtonElement>("[data-reversi]").forEach(b=>b.addEventListener("click",()=>playReversi(Number(b.dataset.reversi))));
  app.querySelector<HTMLButtonElement>("#reversiReset")?.addEventListener("click",()=>{resetReversi();winRecorded=false;render()});
  app.querySelectorAll<HTMLButtonElement>("[data-checker]").forEach(b=>b.addEventListener("click",()=>clickCheckers(Number(b.dataset.checker))));
