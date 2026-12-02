@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 describe("Pocket Arcade application smoke test", () => {
-  it("renders and opens every game entry", async () => {
+  it("renders and opens all games and saves local app preferences", async () => {
     document.body.innerHTML = '<div id="app"></div>';
     localStorage.clear();
     await import("../src/main");
@@ -20,5 +20,19 @@ describe("Pocket Arcade application smoke test", () => {
       document.querySelector<HTMLButtonElement>('[data-view="Games"]')!.click();
       expect(document.querySelector('[data-play="' + id + '"]')).not.toBeNull();
     }
+
+    document.querySelector<HTMLButtonElement>('[data-fav="snake"]')!.click();
+    document.querySelector<HTMLButtonElement>('[data-view="Favorites"]')!.click();
+    expect(document.querySelectorAll("[data-play]")).toHaveLength(1);
+
+    document.querySelector<HTMLButtonElement>('[data-view="Statistics"]')!.click();
+    expect(document.querySelector(".stat-card strong")?.textContent).toBe("21");
+
+    document.querySelector<HTMLButtonElement>('[data-view="Achievements"]')!.click();
+    expect(document.querySelectorAll(".achievement")).toHaveLength(5);
+
+    document.querySelector<HTMLButtonElement>('[data-view="Settings"]')!.click();
+    document.querySelector<HTMLButtonElement>("#soundToggle")!.click();
+    expect(localStorage.getItem("pa-sound")).toBe("true");
   });
 });
