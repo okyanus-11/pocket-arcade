@@ -1,47 +1,97 @@
 # Pocket Arcade
 
-**21 games. One application. Zero internet required.**
+**21 games. One application. Zero accounts. Play offline.**
 
-Pocket Arcade is an offline-first mini-game collection for the browser and, eventually, Windows desktop. The goal is a cohesive arcade launcher with 21 genuinely playable games, local records, achievements, statistics, and a PWA that works offline after its first successful load.
+Pocket Arcade is a small, self-contained arcade collection built with TypeScript and Vite. It runs in a browser, can be installed as a Progressive Web App, and has a Tauri v2 desktop edition for Windows.
 
-> **Development status: early development — not ready for v1.0.0.** The current repository contains the first application shell and an initial playable 2048 implementation. The other game entries are catalog items only and are explicitly marked as in development. Shared persistence, the remaining games, PWA caching, Tauri packaging, and release automation are not complete yet.
+> **Project status: active development.** All 21 game entries now have gameplay implementations. CI, security auditing, PWA packaging, and the Windows installer pipeline are being verified. A stable v1.0.0 release will not be published until the builds and deployment are confirmed.
 
-## Game collection
+## The 21 games
 
-| Category | Games |
-|---|---|
-| Arcade | Snake, Blockfall, Pong, Breakout, Sky Dodge |
-| Puzzle | 2048, Minesweeper, Sudoku, Lights Out, Memory Match, Nonogram, Maze Escape |
-| Strategy | Tic-Tac-Toe, Connect Four, Reversi, Checkers, Chess, Nim |
-| Quick | Simon, Reaction Test, Typing Sprint |
+| Arcade | Puzzle | Strategy | Quick |
+|---|---|---|---|
+| Snake | 2048 | Tic-Tac-Toe | Simon |
+| Blockfall | Minesweeper | Connect Four | Reaction Test |
+| Pong | Sudoku | Reversi | Typing Sprint |
+| Breakout | Lights Out | Checkers | |
+| Sky Dodge | Memory Match | Chess | |
+| | Nonogram | Nim | |
+| | Maze Escape | | |
 
-## Current implementation
+Every game has an in-app instructions panel, a restart path, and responsive controls. Keyboard controls are available where they make sense; board games also support pointer/touch input.
 
-- Vite + strict TypeScript application shell.
-- Responsive dark arcade interface.
-- Search and category filtering.
+## App features
+
+- Search and category filters across all 21 games.
 - Locally saved favorites.
-- Initial 2048 gameplay with keyboard and on-screen controls.
-- Basic GitHub Actions quality workflow.
+- Daily featured challenge.
+- Achievements and play statistics.
+- Local progress and personal records using browser storage.
+- Responsive interface for desktop and mobile screens.
+- PWA manifest and service worker with built-asset precaching.
+- Windows desktop application powered by Tauri v2.
+- No account, analytics, cloud saves, external game APIs, or runtime CDN dependency.
 
-These are implementation milestones, not a claim that all listed games or product requirements are complete.
+## Play on the web
 
-## Development
+The intended GitHub Pages address is:
 
-Requirements: Node.js 22 or newer and npm.
+**https://okyanus-11.github.io/pocket-arcade/**
+
+The Pages deployment workflow is configured in GitHub Actions. GitHub Pages must be enabled for this repository once in repository Settings → Pages, with GitHub Actions as the build and deployment source. Until that one-time repository setting is enabled and a deployment succeeds, the public site should be treated as not yet live.
+
+For offline use, open the web app once while online and allow the service worker to finish caching the application shell and assets. The PWA can then reopen without a network connection. Browser storage is local to that browser and device.
+
+## Run locally
+
+Requirements: Node.js 22+ and npm.
 
 ```bash
 npm install
 npm run dev
+```
+
+Quality checks:
+
+```bash
 npm run typecheck
 npm test
 npm run build
+npm audit --audit-level=moderate
 ```
 
-## Offline and privacy goals
+## Windows desktop build
 
-The finished application is intended to run games locally without accounts, cloud saves, external APIs, or runtime CDN dependencies. The web edition will require one successful online visit to cache the application before it can be used offline. The desktop edition is intended to work offline immediately after installation. These behaviors are **not yet implemented or verified**.
+Requirements: Windows 10/11, Node.js 22+, and the Rust stable toolchain with the Microsoft C++ build tools.
+
+```bash
+npm install
+npm run tauri:dev
+```
+
+Create NSIS and MSI installers:
+
+```bash
+npm run tauri:build
+```
+
+The GitHub Actions desktop workflow builds Windows installers on pushes to `main`, on version tags, and when manually dispatched. Version tags beginning with `v` publish the generated installers as GitHub Release assets.
+
+## Privacy and data
+
+Favorites, play history, achievements, and game records are stored locally in the browser or desktop webview. There is no sign-in, server-side profile, remote telemetry, or cloud synchronization. The Settings page includes a local-data reset control.
+
+## Development scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the Vite development server |
+| `npm run typecheck` | Run strict TypeScript checks |
+| `npm test` | Run unit tests |
+| `npm run build` | Build the web app |
+| `npm run tauri:dev` | Run the desktop app in development |
+| `npm run tauri:build` | Generate app icons and build Windows installers |
 
 ## License
 
-MIT. Third-party libraries and assets will be documented separately as they are introduced.
+MIT. See [LICENSE](LICENSE).
