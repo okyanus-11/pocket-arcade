@@ -26,7 +26,7 @@ const games: Game[] = [
   ["simon","Simon","Quick","Repeat the growing light sequence.","🎛️"],
   ["reaction-test","Reaction Test","Quick","Measure how quickly you react.","⚡"],
   ["typing-sprint","Typing Sprint","Quick","Type fast and accurately.","⌨️"]
-].map(([id,name,category,description,icon]) => ({id,name,category:category as Category,description,icon,status:["2048","tic-tac-toe","memory-match"].includes(id)?"ready":"in-progress"} as Game));
+].map(([id,name,category,description,icon]) => ({id,name,category:category as Category,description,icon,status:["2048","tic-tac-toe","memory-match","lights-out","nim","reaction-test","typing-sprint"].includes(id)?"ready":"in-progress"} as Game));
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 const state = { query: "", category: "All", view: "Home", active: "", favorites: new Set<string>(JSON.parse(localStorage.getItem("pa-favorites") ?? "[]") as string[]) };
@@ -46,6 +46,10 @@ function gameView() {
  if(g.id==="2048") return render2048();
  if(g.id==="tic-tac-toe") return renderTicTacToe();
  if(g.id==="memory-match") return renderMemoryMatch();
+ if(g.id==="lights-out") return renderLightsOut();
+ if(g.id==="nim") return renderNim();
+ if(g.id==="reaction-test") return renderReactionTest();
+ if(g.id==="typing-sprint") return renderTypingSprint();
  return `<section class="game-panel"><div class="game-placeholder"><span>${g.icon}</span><h2>${g.name}</h2><p>${g.description}</p><p class="notice">This game is in the implementation queue. The library is being built incrementally; it is not being presented as finished.</p><button class="primary" data-view="Games">Back to games</button></div></section>`;
 }
 let board:number[]=[];
@@ -114,7 +118,103 @@ function renderMemoryMatch(){
  return `<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">PUZZLE · MEMORY</p><h2>Find the matching pairs.</h2><p>Flip two cards per turn. Match all eight pairs.</p></div><button class="secondary" id="memoryReset">Shuffle ↻</button></div><div class="scoreline">MOVES <b id="memoryMoves">${memoryMoves}</b></div><p id="memoryStatus" class="game-status">${memoryMatched.length===memoryDeck.length?"All pairs found! 🎉":"Find all eight pairs."}</p><div id="memoryBoard" class="memory-board">${memoryDeck.map((symbol,i)=>`<button class="memory-card ${memoryMatched.includes(i)?"matched":""}" data-memory="${i}">${memoryOpen.includes(i)||memoryMatched.includes(i)?symbol:"?"}</button>`).join("")}</div></section>`;
 }
 
+
+let lightsBoard:boolean[]=[];
+let lightsMoves=0;
+function resetLights(){
+ lightsBoard=Array(25).fill(false);lightsMoves=0;
+ for(let i=0;i<14;i++){const index=Math.floor(Math.random()*25);toggleLight(index,false);}
+ lightsMoves=0;
+}
+function toggleLight(index:number,count=true){
+ const row=Math.floor(index/5),col=index%5;
+ [index,row>0?index-5:-1,row<4?index+5:-1,col>0?index-1:-1,col<4?index+1:-1].filter(i=>i>=0).forEach(i=>lightsBoard[i]=!lightsBoard[i]);
+ if(count)lightsMoves++;
+}
+function drawLights(){
+ const el=document.querySelector("#lightsBoard");
+ if(el)el.innerHTML=lightsBoard.map((on,i)=>`<button class="light-cell ${on?"on":""}" data-light="${i}" aria-label="Light ${i+1}"></button>`).join("");
+ const moves=document.querySelector("#lightsMoves");if(moves)moves.textContent=String(lightsMoves);
+ const status=document.querySelector("#lightsStatus");if(status)status.textContent=lightsBoard.every(v=>!v)?"All lights out! You win.":"Turn every light off.";
+}
+function renderLightsOut(){
+ if(lightsBoard.length!==25)resetLights();
+ return `<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">PUZZLE · LOGIC</p><h2>Lights Out.</h2><p>Each press toggles a light and its four neighbors.</p></div><button class="secondary" id="lightsReset">New puzzle ↻</button></div><div class="scoreline">MOVES <b id="lightsMoves">${lightsMoves}</b></div><p id="lightsStatus" class="game-status">${lightsBoard.every(v=>!v)?"All lights out! You win.":"Turn every light off."}</p><div id="lightsBoard" class="lights-grid">${lightsBoard.map((on,i)=>`<button class="light-cell ${on?"on":""}" data-light="${i}" aria-label="Light ${i+1}"></button>`).join("")}</div></section>`;
+}
+let nimRemaining=21;
+let nimTurn=1;
+let nimWinner=0;
+function resetNim(){nimRemaining=21;nimTurn=1;nimWinner=0;}
+function takeNim(amount:number){
+ if(nimWinner||amount<1||amount>3||amount>nimRemaining)return;
+ nimRemaining-=amount;
+ if(nimRemaining===0)nimWinner=nimTurn;
+ else nimTurn=nimTurn===1?2:1;
+ drawNim();
+}
+function drawNim(){
+ const pile=document.querySelector("#nimPile");if(pile)pile.innerHTML=Array.from({length:nimRemaining},(_,i)=>`<span class="nim-token" style="--i:${i%7}"></span>`).join("");
+ const status=document.querySelector("#nimStatus");if(status)status.textContent=nimWinner?`Player ${nimWinner} takes the last counter and wins!`:`Player ${nimTurn}'s turn · ${nimRemaining} remaining`;
+ app.querySelectorAll<HTMLButtonElement>("[data-take]").forEach(b=>b.disabled=!!nimWinner||Number(b.dataset.take)>nimRemaining);
+}
+function renderNim(){
+ return `<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">STRATEGY · TWO PLAYERS</p><h2>Take the last one.</h2><p>Start with 21 counters. Take 1, 2, or 3 each turn. Taking the final counter wins.</p></div><button class="secondary" id="nimReset">Restart ↻</button></div><p id="nimStatus" class="game-status">Player ${nimTurn}'s turn · ${nimRemaining} remaining</p><div id="nimPile" class="nim-pile">${Array.from({length:nimRemaining},(_,i)=>`<span class="nim-token" style="--i:${i%7}"></span>`).join("")}</div><div class="nim-actions">${[1,2,3].map(n=>`<button class="secondary" data-take="${n}" ${n>nimRemaining?"disabled":""}>Take ${n}</button>`).join("")}</div></section>`;
+}
+let reactionState:"idle"|"waiting"|"ready"|"done"="idle";
+let reactionStarted=0;
+let reactionTimeout:number|undefined;
+let reactionValue=0;
+function startReaction(){
+ if(reactionTimeout)window.clearTimeout(reactionTimeout);
+ reactionState="waiting";reactionValue=0;drawReaction();
+ reactionTimeout=window.setTimeout(()=>{reactionState="ready";reactionStarted=performance.now();drawReaction()},1000+Math.random()*3000);
+}
+function hitReaction(){
+ if(reactionState==="waiting"){if(reactionTimeout)window.clearTimeout(reactionTimeout);reactionState="done";reactionValue=-1;}
+ else if(reactionState==="ready"){reactionValue=Math.round(performance.now()-reactionStarted);reactionState="done";}
+ drawReaction();
+}
+function drawReaction(){
+ const status=document.querySelector("#reactionStatus");if(status)status.textContent=reactionState==="waiting"?"Wait for green…":reactionState==="ready"?"CLICK NOW!":reactionState==="done"?(reactionValue<0?"Too early! Try again.":`Your reaction time: ${reactionValue} ms`):"Press start, then wait for the color change.";
+ const button=document.querySelector<HTMLButtonElement>("#reactionButton");if(button){button.className=`reaction-button ${reactionState}`;button.textContent=reactionState==="waiting"?"WAIT":reactionState==="ready"?"CLICK!":reactionState==="done"?"TRY AGAIN":"START TEST";}
+}
+function renderReactionTest(){
+ return `<section class="game-panel"><div class="game-placeholder"><span>⚡</span><p class="eyebrow">QUICK · REFLEX</p><h2>Reaction Test</h2><p id="reactionStatus" class="game-status">Press start, then wait for the color change.</p><button id="reactionButton" class="reaction-button">START TEST</button></div></section>`;
+}
+const typingWords=["arcade","pixel","orbit","comet","puzzle","rocket","neon","keyboard","offline","victory","console","planet","signal","wizard","matrix","forest"];
+let typingWord=typingWords[Math.floor(Math.random()*typingWords.length)];
+let typingScore=0,typingTime=30,typingActive=false,typingInterval:number|undefined;
+function startTyping(){
+ if(typingInterval)window.clearInterval(typingInterval);
+ typingScore=0;typingTime=30;typingActive=true;nextTypingWord();drawTyping();
+ typingInterval=window.setInterval(()=>{typingTime--;drawTyping();if(typingTime<=0){typingActive=false;if(typingInterval)window.clearInterval(typingInterval);drawTyping();}},1000);
+}
+function nextTypingWord(){typingWord=typingWords[Math.floor(Math.random()*typingWords.length)];}
+function submitTyping(value:string){
+ if(!typingActive||value.trim().toLowerCase()!==typingWord)return;
+ typingScore++;nextTypingWord();drawTyping();
+ const input=document.querySelector<HTMLInputElement>("#typingInput");if(input){input.value="";input.focus();}
+}
+function drawTyping(){
+ const word=document.querySelector("#typingWord");if(word)word.textContent=typingActive?typingWord:"Ready?";
+ const score=document.querySelector("#typingScore");if(score)score.textContent=String(typingScore);
+ const time=document.querySelector("#typingTime");if(time)time.textContent=String(typingTime);
+ const input=document.querySelector<HTMLInputElement>("#typingInput");if(input)input.disabled=!typingActive;
+ const status=document.querySelector("#typingStatus");if(status)status.textContent=typingActive?"Type each word and press Enter.":typingTime===0?"Time's up! Start again for another round.":"You have 30 seconds. How many words can you type?";
+}
+function renderTypingSprint(){
+ return `<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">QUICK · WORDS</p><h2>Typing Sprint.</h2><p>Type as many words as you can in 30 seconds.</p></div><button class="secondary" id="typingStart">Start / Restart ↻</button></div><div class="typing-stats"><span>TIME <b id="typingTime">${typingTime}</b></span><span>WORDS <b id="typingScore">${typingScore}</b></span></div><div id="typingWord" class="typing-word">Ready?</div><input id="typingInput" class="typing-input" placeholder="Type the word here..." disabled autocomplete="off" /><p id="typingStatus" class="game-status">You have 30 seconds. How many words can you type?</p></section>`;
+}
+
 function render(){if(state.view==="Game"){shell(gameView());}else if(state.view==="Home"||state.view==="Games"||state.view==="Favorites"){shell(library());}else{shell(`<section class="game-panel"><p class="notice">${state.view} will be connected to persistent local data as shared systems are implemented.</p></section>`);}
+ app.querySelectorAll<HTMLButtonElement>("[data-light]").forEach(b=>b.addEventListener("click",()=>{toggleLight(Number(b.dataset.light));drawLights()}));
+ app.querySelector<HTMLButtonElement>("#lightsReset")?.addEventListener("click",()=>{resetLights();drawLights()});
+ app.querySelectorAll<HTMLButtonElement>("[data-take]").forEach(b=>b.addEventListener("click",()=>takeNim(Number(b.dataset.take))));
+ app.querySelector<HTMLButtonElement>("#nimReset")?.addEventListener("click",()=>{resetNim();render()});
+ app.querySelector<HTMLButtonElement>("#reactionButton")?.addEventListener("click",()=>reactionState==="idle"||reactionState==="done"?startReaction():hitReaction());
+ app.querySelector<HTMLButtonElement>("#typingStart")?.addEventListener("click",startTyping);
+ app.querySelector<HTMLInputElement>("#typingInput")?.addEventListener("input",e=>{const target=e.currentTarget as HTMLInputElement;if(target.value.includes(" "))submitTyping(target.value.trim())});
+ app.querySelector<HTMLInputElement>("#typingInput")?.addEventListener("keydown",e=>{const target=e.currentTarget as HTMLInputElement;if(e.key==="Enter")submitTyping(target.value)});
  app.querySelectorAll<HTMLButtonElement>("[data-tic]").forEach(b=>b.addEventListener("click",()=>playTicTacToe(Number(b.dataset.tic))));
  app.querySelector<HTMLButtonElement>("#ticReset")?.addEventListener("click",()=>{resetTicTacToe();render()});
  app.querySelectorAll<HTMLButtonElement>("[data-memory]").forEach(b=>b.addEventListener("click",()=>memoryPick(Number(b.dataset.memory))));
