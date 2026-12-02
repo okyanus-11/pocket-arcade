@@ -1,4 +1,5 @@
 import "./style.css";
+import { hasMoves, moveBoard, spawnTile, type Direction } from "./games/2048/engine";
 
 type Category = "Arcade" | "Puzzle" | "Strategy" | "Quick";
 type Game = { id: string; name: string; category: Category; description: string; icon: string; status: "ready" | "in-progress" };
@@ -45,12 +46,12 @@ function gameView() {
  return `<section class="game-panel"><div class="game-placeholder"><span>${g.icon}</span><h2>${g.name}</h2><p>${g.description}</p><p class="notice">This game is in the implementation queue. The library is being built incrementally; it is not being presented as finished.</p><button class="primary" data-view="Games">Back to games</button></div></section>`;
 }
 let board:number[]=[];
-function new2048(){board=Array(16).fill(0);spawn();spawn();}
-function spawn(){const empty=board.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(empty.length)board[empty[Math.floor(Math.random()*empty.length)]]=Math.random()<.9?2:4;}
-function slide(row:number[]){const a=row.filter(Boolean);for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;a.splice(i+1,1);}return [...a,...Array(4-a.length).fill(0)];}
-function move2048(dir:string){const old=board.join(",");for(let n=0;n<4;n++){const ids=Array.from({length:4},(_,i)=>dir==="left"?n*4+i:dir==="right"?n*4+3-i:dir==="up"?i*4+n:(3-i)*4+n);const row=slide(ids.map(i=>board[i]));row.forEach((v,j)=>board[ids[j]]=v);}if(old!==board.join(",")){spawn();draw2048();}}
-function draw2048(){const el=document.querySelector("#board2048");if(el)el.innerHTML=board.map(v=>`<div class="tile t${v}">${v||""}</div>`).join("");}
-function render2048(){if(board.length!==16)new2048();return `<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">PUZZLE · CLASSIC</p><h2>Join the numbers.</h2><p>Use your arrow keys or the buttons to slide tiles.</p></div><button class="secondary" id="reset2048">New game ↻</button></div><div class="scoreline">BEST <b>${localStorage.getItem("pa-2048-best")||"0"}</b></div><div id="board2048" class="board2048">${board.map(v=>`<div class="tile t${v}">${v||""}</div>`).join("")}</div><div class="direction-pad"><button data-dir="up">↑</button><div><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button></div></div></section>`;}
+let score2048=0;
+function new2048(){board=Array(16).fill(0);score2048=0;board=spawnTile(spawnTile(board));}
+function move2048(dir:string){const result=moveBoard(board,dir as Direction);if(result.changed){board=spawnTile(result.board);score2048+=result.score;const best=Number(localStorage.getItem("pa-2048-best")||0);localStorage.setItem("pa-2048-best",String(Math.max(best,score2048)));draw2048();}}
+
+function draw2048(){const el=document.querySelector("#board2048");if(el)el.innerHTML=board.map(v=>`<div class="tile t${v}">${v||""}</div>`).join("");const score=document.querySelector("#score2048");if(score)score.textContent=String(score2048);const best=document.querySelector("#best2048");if(best)best.textContent=localStorage.getItem("pa-2048-best")||"0";const over=document.querySelector("#over2048");if(over)over.textContent=hasMoves(board)?"":"No moves left — start a new game.";}
+function render2048(){if(board.length!==16)new2048();return `<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">PUZZLE · CLASSIC</p><h2>Join the numbers.</h2><p>Use your arrow keys or the buttons to slide tiles.</p></div><button class="secondary" id="reset2048">New game ↻</button></div><div class="scoreline">SCORE <b id="score2048">${score2048}</b> · BEST <b id="best2048">${localStorage.getItem("pa-2048-best")||"0"}</b></div><p id="over2048" class="notice"></p><div id="board2048" class="board2048">${board.map(v=>`<div class="tile t${v}">${v||""}</div>`).join("")}</div><div class="direction-pad"><button data-dir="up">↑</button><div><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button></div></div></section>`;}
 function render(){if(state.view==="Game"){shell(gameView());}else if(state.view==="Home"||state.view==="Games"||state.view==="Favorites"){shell(library());}else{shell(`<section class="game-panel"><p class="notice">${state.view} will be connected to persistent local data as shared systems are implemented.</p></section>`);}
  app.querySelectorAll<HTMLButtonElement>("[data-play]").forEach(b=>b.addEventListener("click",()=>{state.active=b.dataset.play!;state.view="Game";render()}));
  app.querySelectorAll<HTMLButtonElement>("[data-fav]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.fav!;state.favorites.has(id)?state.favorites.delete(id):state.favorites.add(id);localStorage.setItem("pa-favorites",JSON.stringify([...state.favorites]));render()}));
