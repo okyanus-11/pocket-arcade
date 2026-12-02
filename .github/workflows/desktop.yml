@@ -2,17 +2,8 @@ name: Windows desktop build
 on:
   push:
     branches: [main]
-    paths:
-      - "src/**"
-      - "public/**"
-      - "src-tauri/**"
-      - "package.json"
-      - "vite.config.ts"
-      - ".github/workflows/desktop.yml"
+    tags: ["v*"]
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
 permissions:
   contents: write
 jobs:
