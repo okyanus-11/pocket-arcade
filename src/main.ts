@@ -35,7 +35,7 @@ function saveStats(){localStorage.setItem('pa-stats',JSON.stringify(stats));}
 function recordPlay(id:string){stats.gamesPlayed++;if(!stats.uniqueGames.includes(id))stats.uniqueGames.push(id);saveStats();}
 function recordWin(id:string){if(winRecorded)return;winRecorded=true;stats.gamesWon++;stats.winsByGame[id]=(stats.winsByGame[id]||0)+1;saveStats();}
 function statsPage(){const rows=stats.uniqueGames.map(id=>'<div><span>'+(games.find(g=>g.id===id)?.icon||'🎮')+' '+(games.find(g=>g.id===id)?.name||id)+'</span><b>'+(stats.winsByGame[id]||0)+' wins</b></div>').join('');return '<section class="dashboard-grid"><article class="stat-card"><span>GAMES PLAYED</span><strong>'+stats.gamesPlayed+'</strong></article><article class="stat-card"><span>GAMES WON</span><strong>'+stats.gamesWon+'</strong></article><article class="stat-card"><span>UNIQUE GAMES</span><strong>'+stats.uniqueGames.length+' / 21</strong></article></section><section class="game-panel"><p class="eyebrow">YOUR ACTIVITY</p><h2>Game history</h2><div class="history-list">'+(rows||'<p class="empty">Play a game and your local stats will appear here.</p>')+'</div><p class="notice">Statistics are stored only in this browser on this device.</p></section>';}
-function achievementsPage(){const list=[['First Steps','Play your first game.',stats.gamesPlayed,1],['Game Hopper','Try five different games.',stats.uniqueGames.length,5],['Arcade Regular','Play ten games.',stats.gamesPlayed,10],['Winning Streak','Win five games.',stats.gamesWon,5],['Completionist','Try all 21 games.',stats.uniqueGames.length,21]];return '<section class="achievement-list">'+list.map(a=>{const done=a[2]>=a[3];return '<article class="achievement '+(done?'unlocked':'')+'"><span class="achievement-icon">'+(done?'🏆':'🔒')+'</span><div><h3>'+a[0]+'</h3><p>'+a[1]+'</p><div class="progress-track"><span style="width:'+Math.min(100,Number(a[2])/Number(a[3])*100)+'%"></span></div><small>'+Math.min(Number(a[2]),Number(a[3]))+' / '+a[3]+'</small></div><b>'+(done?'UNLOCKED':'LOCKED')+'</b></article>';}).join('')+'</section><p class="notice">Achievements are calculated locally from your play history.</p>';}
+function achievementsPage(){const list:[string,string,number,number][]=[['First Steps','Play your first game.',stats.gamesPlayed,1],['Game Hopper','Try five different games.',stats.uniqueGames.length,5],['Arcade Regular','Play ten games.',stats.gamesPlayed,10],['Winning Streak','Win five games.',stats.gamesWon,5],['Completionist','Try all 21 games.',stats.uniqueGames.length,21]];return '<section class="achievement-list">'+list.map(a=>{const done=a[2]>=a[3];return '<article class="achievement '+(done?'unlocked':'')+'"><span class="achievement-icon">'+(done?'🏆':'🔒')+'</span><div><h3>'+a[0]+'</h3><p>'+a[1]+'</p><div class="progress-track"><span style="width:'+Math.min(100,Number(a[2])/Number(a[3])*100)+'%"></span></div><small>'+Math.min(Number(a[2]),Number(a[3]))+' / '+a[3]+'</small></div><b>'+(done?'UNLOCKED':'LOCKED')+'</b></article>';}).join('')+'</section><p class="notice">Achievements are calculated locally from your play history.</p>';}
 const app = document.querySelector<HTMLDivElement>("#app")!;
 const state = { query: "", category: "All", view: "Home", active: "", favorites: new Set<string>(JSON.parse(localStorage.getItem("pa-favorites") ?? "[]") as string[]) };
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
@@ -119,7 +119,7 @@ function drawMemory(){
  const el=document.querySelector("#memoryBoard");
  if(el)el.innerHTML=memoryDeck.map((symbol,i)=>`<button class="memory-card ${memoryMatched.includes(i)?"matched":""}" data-memory="${i}">${memoryOpen.includes(i)||memoryMatched.includes(i)?symbol:"?"}</button>`).join("");
  const moves=document.querySelector("#memoryMoves");if(moves)moves.textContent=String(memoryMoves);
- const status=document.querySelector("#memoryStatus");if(status)status.textContent=memoryMatched.length===memoryDeck.length?"All pairs found! 🎉":"Find all eight pairs.";
+ const status=document.querySelector("#memoryStatus");if(status)status.textContent=memoryMatched.length===memoryDeck.length?"All pairs found! 🎉":"Find all eight pairs.";if(memoryDeck.length&&memoryMatched.length===memoryDeck.length)recordWin("memory-match");
 }
 function renderMemoryMatch(){
  if(memoryDeck.length===0)resetMemory();
@@ -143,7 +143,7 @@ function drawLights(){
  const el=document.querySelector("#lightsBoard");
  if(el)el.innerHTML=lightsBoard.map((on,i)=>`<button class="light-cell ${on?"on":""}" data-light="${i}" aria-label="Light ${i+1}"></button>`).join("");
  const moves=document.querySelector("#lightsMoves");if(moves)moves.textContent=String(lightsMoves);
- const status=document.querySelector("#lightsStatus");if(status)status.textContent=lightsBoard.every(v=>!v)?"All lights out! You win.":"Turn every light off.";
+ const status=document.querySelector("#lightsStatus");if(status)status.textContent=lightsBoard.every(v=>!v)?"All lights out! You win.":"Turn every light off.";if(lightsBoard.length&&lightsBoard.every(v=>!v))recordWin("lights-out");
 }
 function renderLightsOut(){
  if(lightsBoard.length!==25)resetLights();
@@ -162,7 +162,7 @@ function takeNim(amount:number){
 }
 function drawNim(){
  const pile=document.querySelector("#nimPile");if(pile)pile.innerHTML=Array.from({length:nimRemaining},(_,i)=>`<span class="nim-token" style="--i:${i%7}"></span>`).join("");
- const status=document.querySelector("#nimStatus");if(status)status.textContent=nimWinner?`Player ${nimWinner} takes the last counter and wins!`:`Player ${nimTurn}'s turn · ${nimRemaining} remaining`;
+ const status=document.querySelector("#nimStatus");if(status)status.textContent=nimWinner?`Player ${nimWinner} takes the last counter and wins!`:`Player ${nimTurn}'s turn · ${nimRemaining} remaining`;if(nimWinner)recordWin("nim");
  app.querySelectorAll<HTMLButtonElement>("[data-take]").forEach(b=>b.disabled=!!nimWinner||Number(b.dataset.take)>nimRemaining);
 }
 function renderNim(){
