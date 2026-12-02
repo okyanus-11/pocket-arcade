@@ -350,7 +350,7 @@ function render(){if(state.view==="Game"){shell(gameView());}else if(state.view=
  app.querySelector<HTMLButtonElement>("#connectReset")?.addEventListener("click",()=>{resetConnect();winRecorded=false;render()});
  app.querySelector<HTMLButtonElement>("[data-daily]")?.addEventListener("click",()=>{cleanupActiveGame();state.active=getDailyGame().id;state.view="Game";winRecorded=false;recordPlay(state.active);render()});
  app.querySelector<HTMLButtonElement>("#soundToggle")?.addEventListener("click",()=>{soundEnabled=!soundEnabled;localStorage.setItem("pa-sound",String(soundEnabled));render()});
- app.querySelector<HTMLButtonElement>("#clearData")?.addEventListener("click",()=>{if(confirm("Clear all Pocket Arcade data stored in this browser?")){localStorage.removeItem("pa-stats");localStorage.removeItem("pa-favorites");localStorage.removeItem("pa-2048-best");location.reload();}});
+ app.querySelector<HTMLButtonElement>("#clearData")?.addEventListener("click",()=>{if(confirm("Clear all Pocket Arcade data stored in this browser?")){localStorage.removeItem("pa-stats");localStorage.removeItem("pa-favorites");localStorage.removeItem("pa-2048-best");localStorage.removeItem("pa-sound");location.reload();}});
  app.querySelectorAll<HTMLButtonElement>("[data-light]").forEach(b=>b.addEventListener("click",()=>{toggleLight(Number(b.dataset.light));drawLights()}));
  app.querySelector<HTMLButtonElement>("#lightsReset")?.addEventListener("click",()=>{resetLights();winRecorded=false;drawLights()});
  app.querySelectorAll<HTMLButtonElement>("[data-take]").forEach(b=>b.addEventListener("click",()=>takeNim(Number(b.dataset.take))));
