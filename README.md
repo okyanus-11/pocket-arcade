@@ -1,5 +1,7 @@
 # Pocket Arcade
 
+[![CI](https://github.com/okyanus-11/pocket-arcade/actions/workflows/ci.yml/badge.svg)](https://github.com/okyanus-11/pocket-arcade/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/okyanus-11/pocket-arcade)](LICENSE)
+
 **21 games. One application. Zero accounts. Play offline.**
 
 Pocket Arcade is a small, self-contained arcade collection built with TypeScript and Vite. It runs in a browser, can be installed as a Progressive Web App, and has a Tauri v2 desktop edition for Windows.
