@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    env:
+      VITE_BASE_PATH: /pocket-arcade/
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
