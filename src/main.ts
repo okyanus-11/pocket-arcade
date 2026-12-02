@@ -27,7 +27,7 @@ const games: Game[] = [
   ["simon","Simon","Quick","Repeat the growing light sequence.","🎛️"],
   ["reaction-test","Reaction Test","Quick","Measure how quickly you react.","⚡"],
   ["typing-sprint","Typing Sprint","Quick","Type fast and accurately.","⌨️"]
-].map(([id,name,category,description,icon]) => ({id,name,category:category as Category,description,icon,status:["2048","tic-tac-toe","memory-match","lights-out","nim","reaction-test","typing-sprint","minesweeper","connect-four","simon","sudoku","maze-escape","reversi","checkers","snake","chess","blockfall","pong","breakout","sky-dodge"].includes(id)?"ready":"in-progress"} as Game));
+].map(([id,name,category,description,icon]) => ({id,name,category:category as Category,description,icon,status:["2048","tic-tac-toe","memory-match","lights-out","nim","reaction-test","typing-sprint","minesweeper","connect-four","simon","sudoku","maze-escape","reversi","checkers","snake","chess","blockfall","pong","breakout","sky-dodge","nonogram"].includes(id)?"ready":"in-progress"} as Game));
 
 type PlayerStats = { gamesPlayed:number; gamesWon:number; uniqueGames:string[]; winsByGame:Record<string,number> };
 function loadStats():PlayerStats { try { return JSON.parse(localStorage.getItem('pa-stats')||'null') || {gamesPlayed:0,gamesWon:0,uniqueGames:[],winsByGame:{}}; } catch { return {gamesPlayed:0,gamesWon:0,uniqueGames:[],winsByGame:{}}; } }
@@ -74,6 +74,7 @@ function gameView() {
  if(g.id==="pong") return renderPong();
  if(g.id==="breakout") return renderBreakout();
  if(g.id==="sky-dodge") return renderSkyDodge();
+ if(g.id==="nonogram") return renderNonogram();
  return `<section class="game-panel"><div class="game-placeholder"><span>${g.icon}</span><h2>${g.name}</h2><p>${g.description}</p><p class="notice">This game is in the implementation queue. The library is being built incrementally; it is not being presented as finished.</p><button class="primary" data-view="Games">Back to games</button></div></section>`;
 }
 let board:number[]=[];
@@ -318,7 +319,16 @@ function drawSky(){const canvas=document.querySelector<HTMLCanvasElement>('#skyC
 function tickSky(){if(!skyRunning||skyOver)return;skyTicks++;if(skyTicks%20===0)skyHazards.push({x:Math.random()*380,y:-25,w:20+Math.random()*22,h:18+Math.random()*20});skyHazards.forEach(h=>h.y+=4+skyTicks/450);skyHazards=skyHazards.filter(h=>h.y<430);if(skyHazards.some(h=>h.x<skyPlayer+14&&h.x+h.w>skyPlayer-14&&h.y<402&&h.y+h.h>370)){skyOver=true;skyRunning=false;if(skyTimer)clearInterval(skyTimer);}if(skyTicks>=900){skyOver=true;skyRunning=false;if(skyTimer)clearInterval(skyTimer);recordWin('sky-dodge');}drawSky();}
 function startSky(){resetSky();skyRunning=true;drawSky();skyTimer=window.setInterval(tickSky,33);}
 function renderSkyDodge(){if(!skyRunning&&!skyOver)resetSky();return '<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">ARCADE · SURVIVAL</p><h2>Sky Dodge.</h2><p>Move left and right. Avoid falling hazards for 30 seconds.</p></div><button class="secondary" id="skyStart">Start / Restart ↻</button></div><p id="skyStatus" class="game-status">Survive for 30 seconds.</p><div class="arcade-canvas-wrap"><canvas id="skyCanvas" width="420" height="420"></canvas></div><div class="nim-actions"><button class="secondary" data-sky="left">← Move left</button><button class="secondary" data-sky="right">Move right →</button></div></section>';}
+const nonogramSolution=[0,0,1,0,0,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,0,0,1,0,0];let nonogramMarks=Array<number>(25).fill(0);let nonogramWon=false;
+function resetNonogram(){nonogramMarks=Array(25).fill(0);nonogramWon=false;}
+function toggleNonogram(i:number,flag=false){if(nonogramWon)return;if(flag)nonogramMarks[i]=nonogramMarks[i]===2?0:2;else nonogramMarks[i]=nonogramMarks[i]===1?0:1;drawNonogram();}
+function checkNonogram(){if(nonogramMarks.every((v,i)=>nonogramSolution[i]===1?v===1:v!==1)){nonogramWon=true;recordWin('nonogram');}drawNonogram();}
+function drawNonogram(){const el=document.querySelector('#nonogramBoard');if(el)el.innerHTML=nonogramMarks.map((v,i)=>'<button class="nonogram-cell '+(v===1?'filled':v===2?'cross':'')+'" data-nono="'+i+'">'+(v===2?'×':'')+'</button>').join('');const status=document.querySelector('#nonogramStatus');if(status)status.textContent=nonogramWon?'Picture revealed! You win.':'Fill the cells to match the row and column clues. Right-click to mark an empty cell.';}
+function renderNonogram(){return '<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">PUZZLE · PICTURE LOGIC</p><h2>Nonogram.</h2><p>Numbers tell you how many consecutive filled cells appear in each row and column.</p></div><button class="secondary" id="nonoReset">New puzzle ↻</button></div><div class="nonogram-wrap"><div class="nonogram-col-clues"><span></span><span>1</span><span>3</span><span>5</span><span>3</span><span>1</span></div><div class="nonogram-main"><div class="nonogram-top-clues"><span>1</span><span>3</span><span>5</span><span>3</span><span>1</span></div><div id="nonogramBoard" class="nonogram-board">'+nonogramMarks.map((v,i)=>'<button class="nonogram-cell '+(v===1?'filled':v===2?'cross':'')+'" data-nono="'+i+'">'+(v===2?'×':'')+'</button>').join('')+'</div></div></div><p id="nonogramStatus" class="game-status">Fill the cells to match the clues.</p><div class="nim-actions"><button class="primary" id="nonoCheck">Check solution</button></div></section>';}
 function render(){if(state.view==="Game"){shell(gameView());}else if(state.view==="Home"||state.view==="Games"||state.view==="Favorites"){shell(library());}else if(state.view==="Statistics"){shell(statsPage());}else if(state.view==="Achievements"){shell(achievementsPage());}else if(state.view==="Settings"){shell(settingsPage());}else{shell(library());}
+ app.querySelectorAll<HTMLButtonElement>("[data-nono]").forEach(b=>{b.addEventListener("click",()=>toggleNonogram(Number(b.dataset.nono)));b.addEventListener("contextmenu",e=>{e.preventDefault();toggleNonogram(Number(b.dataset.nono),true);});});
+ app.querySelector<HTMLButtonElement>("#nonoCheck")?.addEventListener("click",checkNonogram);
+ app.querySelector<HTMLButtonElement>("#nonoReset")?.addEventListener("click",()=>{resetNonogram();winRecorded=false;render()});
  app.querySelector<HTMLButtonElement>("#breakoutStart")?.addEventListener("click",startBreakout);
  app.querySelectorAll<HTMLButtonElement>("[data-breakout]").forEach(b=>b.addEventListener("click",()=>{breakoutPaddle=Math.max(0,Math.min(340,breakoutPaddle+(b.dataset.breakout==="left"?-28:28)));drawBreakout()}));
  app.querySelector<HTMLButtonElement>("#skyStart")?.addEventListener("click",startSky);
