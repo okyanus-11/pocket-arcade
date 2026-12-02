@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import "./style.css";
 import { hasMoves, moveBoard, spawnTile, type Direction } from "./games/2048/engine";
 
@@ -121,7 +122,15 @@ function render(){if(state.view==="Game"){shell(gameView());}else if(state.view=
  app.querySelectorAll<HTMLButtonElement>("[data-play]").forEach(b=>b.addEventListener("click",()=>{state.active=b.dataset.play!;state.view="Game";render()}));
  app.querySelectorAll<HTMLButtonElement>("[data-fav]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.fav!;state.favorites.has(id)?state.favorites.delete(id):state.favorites.add(id);localStorage.setItem("pa-favorites",JSON.stringify([...state.favorites]));render()}));
  app.querySelectorAll<HTMLButtonElement>("[data-category]").forEach(b=>b.addEventListener("click",()=>{state.category=b.dataset.category!;render()}));
- const search=app.querySelector<HTMLInputElement>("#search");search?.addEventListener("input",()=>{state.query=search.value;const pos=search.selectionStart;render();const next=app.querySelector<HTMLInputElement>("#search");next?.focus();next?.setSelectionRange(pos,pos);});
+ const search=app.querySelector<HTMLInputElement>("#search");search?.addEventListener("input",()=>{state.query=search.value;const pos=search.selectionStart;render();
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}service-worker.js`).catch((error: unknown) => {
+      console.error("Pocket Arcade offline support could not be registered:", error);
+    });
+  });
+}const next=app.querySelector<HTMLInputElement>("#search");next?.focus();next?.setSelectionRange(pos,pos);});
  app.querySelector<HTMLButtonElement>("#reset2048")?.addEventListener("click",()=>{new2048();draw2048()});
  app.querySelectorAll<HTMLButtonElement>("[data-dir]").forEach(b=>b.addEventListener("click",()=>move2048(b.dataset.dir!)));
  app.querySelector<HTMLButtonElement>("[data-scroll]")?.addEventListener("click",()=>document.querySelector(".library")?.scrollIntoView({behavior:"smooth"}));
