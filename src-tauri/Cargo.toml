@@ -1,6 +1,6 @@
 [package]
 name = "pocket-arcade"
-version = "0.1.0"
+version = "1.0.0"
 description = "Pocket Arcade desktop application"
 authors = ["Okyanus"]
 edition = "2021"
