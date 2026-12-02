@@ -4,7 +4,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     const scope = self.registration.scope;
-    const urls = [new URL("./", scope).href];
+    const urls = [new URL("./", scope).href, new URL("manifest.webmanifest", scope).href, new URL("icon.svg", scope).href];
     try {
       const response = await fetch(new URL(".vite/manifest.json", scope));
       if (response.ok) {
