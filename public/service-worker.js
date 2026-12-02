@@ -1,9 +1,25 @@
-const CACHE_NAME = "pocket-arcade-shell-v1";
+const CACHE_NAME = "pocket-arcade-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.add(new URL("./", self.registration.scope));
+    const scope = self.registration.scope;
+    const urls = [new URL("./", scope).href];
+    try {
+      const response = await fetch(new URL(".vite/manifest.json", scope));
+      if (response.ok) {
+        const manifest = await response.json();
+        for (const entry of Object.values(manifest)) {
+          if (entry.file) urls.push(new URL(entry.file, scope).href);
+          for (const file of [...(entry.css || []), ...(entry.assets || [])]) {
+            urls.push(new URL(file, scope).href);
+          }
+        }
+      }
+    } catch (error) {
+      console.warn("Pocket Arcade asset precache manifest unavailable", error);
+    }
+    await cache.addAll([...new Set(urls)]);
     await self.skipWaiting();
   })());
 });
@@ -37,7 +53,10 @@ self.addEventListener("fetch", (event) => {
       if (response.ok && response.type === "basic") await cache.put(request, response.clone());
       return response;
     } catch {
-      return new Response("This resource is not available offline yet.", { status: 503, headers: { "Content-Type": "text/plain" } });
+      return new Response("This resource is not available offline yet.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain" }
+      });
     }
   })());
 });
