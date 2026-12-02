@@ -25,7 +25,7 @@ const games: Game[] = [
   ["simon","Simon","Quick","Repeat the growing light sequence.","🎛️"],
   ["reaction-test","Reaction Test","Quick","Measure how quickly you react.","⚡"],
   ["typing-sprint","Typing Sprint","Quick","Type fast and accurately.","⌨️"]
-].map(([id,name,category,description,icon]) => ({id,name,category:category as Category,description,icon,status:id==="2048"?"ready":"in-progress"} as Game));
+].map(([id,name,category,description,icon]) => ({id,name,category:category as Category,description,icon,status:["2048","tic-tac-toe","memory-match"].includes(id)?"ready":"in-progress"} as Game));
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 const state = { query: "", category: "All", view: "Home", active: "", favorites: new Set<string>(JSON.parse(localStorage.getItem("pa-favorites") ?? "[]") as string[]) };
@@ -43,6 +43,8 @@ function gameView() {
  const g=games.find(x=>x.id===state.active);
  if(!g)return library();
  if(g.id==="2048") return render2048();
+ if(g.id==="tic-tac-toe") return renderTicTacToe();
+ if(g.id==="memory-match") return renderMemoryMatch();
  return `<section class="game-panel"><div class="game-placeholder"><span>${g.icon}</span><h2>${g.name}</h2><p>${g.description}</p><p class="notice">This game is in the implementation queue. The library is being built incrementally; it is not being presented as finished.</p><button class="primary" data-view="Games">Back to games</button></div></section>`;
 }
 let board:number[]=[];
@@ -52,7 +54,70 @@ function move2048(dir:string){const result=moveBoard(board,dir as Direction);if(
 
 function draw2048(){const el=document.querySelector("#board2048");if(el)el.innerHTML=board.map(v=>`<div class="tile t${v}">${v||""}</div>`).join("");const score=document.querySelector("#score2048");if(score)score.textContent=String(score2048);const best=document.querySelector("#best2048");if(best)best.textContent=localStorage.getItem("pa-2048-best")||"0";const over=document.querySelector("#over2048");if(over)over.textContent=hasMoves(board)?"":"No moves left — start a new game.";}
 function render2048(){if(board.length!==16)new2048();return `<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">PUZZLE · CLASSIC</p><h2>Join the numbers.</h2><p>Use your arrow keys or the buttons to slide tiles.</p></div><button class="secondary" id="reset2048">New game ↻</button></div><div class="scoreline">SCORE <b id="score2048">${score2048}</b> · BEST <b id="best2048">${localStorage.getItem("pa-2048-best")||"0"}</b></div><p id="over2048" class="notice"></p><div id="board2048" class="board2048">${board.map(v=>`<div class="tile t${v}">${v||""}</div>`).join("")}</div><div class="direction-pad"><button data-dir="up">↑</button><div><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button></div></div></section>`;}
+
+let ticCells = Array<string>(9).fill("");
+let ticTurn = "X";
+let ticResult = "";
+function resetTicTacToe(){ticCells=Array(9).fill("");ticTurn="X";ticResult="";}
+function playTicTacToe(index:number){
+ if(ticCells[index]||ticResult)return;
+ ticCells[index]=ticTurn;
+ const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ if(wins.some(line=>line.every(i=>ticCells[i]===ticTurn)))ticResult= `${ticTurn} wins!`;
+ else if(ticCells.every(Boolean))ticResult="It's a draw.";
+ else ticTurn=ticTurn==="X"?"O":"X";
+ drawTicTacToe();
+}
+function drawTicTacToe(){
+ const boardEl=document.querySelector("#ticBoard");
+ if(boardEl)boardEl.innerHTML=ticCells.map((v,i)=>`<button class="tic-cell ${v.toLowerCase()}" data-tic="${i}" aria-label="Cell ${i+1}">${v}</button>`).join("");
+ const label=document.querySelector("#ticStatus");if(label)label.textContent=ticResult||`Player ${ticTurn}'s turn`;
+}
+function renderTicTacToe(){
+ return `<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">STRATEGY · TWO PLAYERS</p><h2>Three in a row.</h2><p>Take turns on the same device. First to connect three wins.</p></div><button class="secondary" id="ticReset">New round ↻</button></div><p id="ticStatus" class="game-status">${ticResult||`Player ${ticTurn}'s turn`}</p><div id="ticBoard" class="tic-board">${ticCells.map((v,i)=>`<button class="tic-cell ${v.toLowerCase()}" data-tic="${i}" aria-label="Cell ${i+1}">${v}</button>`).join("")}</div></section>`;
+}
+const memorySymbols=["🍉","🚀","🎧","🌙","🍀","🧊","🦊","🎮"];
+let memoryDeck:string[]=[];
+let memoryOpen:number[]=[];
+let memoryMatched:number[]=[];
+let memoryMoves=0;
+let memoryLocked=false;
+let memoryTimer:number|undefined;
+function resetMemory(){
+ if(memoryTimer)window.clearTimeout(memoryTimer);
+ memoryDeck=[...memorySymbols,...memorySymbols].sort(()=>Math.random()-.5);
+ memoryOpen=[];memoryMatched=[];memoryMoves=0;memoryLocked=false;
+}
+function memoryPick(index:number){
+ if(memoryLocked||memoryMatched.includes(index)||memoryOpen.includes(index))return;
+ memoryOpen.push(index);
+ if(memoryOpen.length===2){
+  memoryMoves++;
+  if(memoryDeck[memoryOpen[0]]===memoryDeck[memoryOpen[1]]){
+   memoryMatched.push(...memoryOpen);memoryOpen=[];
+  }else{
+   memoryLocked=true;
+   memoryTimer=window.setTimeout(()=>{memoryOpen=[];memoryLocked=false;drawMemory()},750);
+  }
+ }
+ drawMemory();
+}
+function drawMemory(){
+ const el=document.querySelector("#memoryBoard");
+ if(el)el.innerHTML=memoryDeck.map((symbol,i)=>`<button class="memory-card ${memoryMatched.includes(i)?"matched":""}" data-memory="${i}">${memoryOpen.includes(i)||memoryMatched.includes(i)?symbol:"?"}</button>`).join("");
+ const moves=document.querySelector("#memoryMoves");if(moves)moves.textContent=String(memoryMoves);
+ const status=document.querySelector("#memoryStatus");if(status)status.textContent=memoryMatched.length===memoryDeck.length?"All pairs found! 🎉":"Find all eight pairs.";
+}
+function renderMemoryMatch(){
+ if(memoryDeck.length===0)resetMemory();
+ return `<section class="game-panel"><div class="game-toolbar"><div><p class="eyebrow">PUZZLE · MEMORY</p><h2>Find the matching pairs.</h2><p>Flip two cards per turn. Match all eight pairs.</p></div><button class="secondary" id="memoryReset">Shuffle ↻</button></div><div class="scoreline">MOVES <b id="memoryMoves">${memoryMoves}</b></div><p id="memoryStatus" class="game-status">${memoryMatched.length===memoryDeck.length?"All pairs found! 🎉":"Find all eight pairs."}</p><div id="memoryBoard" class="memory-board">${memoryDeck.map((symbol,i)=>`<button class="memory-card ${memoryMatched.includes(i)?"matched":""}" data-memory="${i}">${memoryOpen.includes(i)||memoryMatched.includes(i)?symbol:"?"}</button>`).join("")}</div></section>`;
+}
+
 function render(){if(state.view==="Game"){shell(gameView());}else if(state.view==="Home"||state.view==="Games"||state.view==="Favorites"){shell(library());}else{shell(`<section class="game-panel"><p class="notice">${state.view} will be connected to persistent local data as shared systems are implemented.</p></section>`);}
+ app.querySelectorAll<HTMLButtonElement>("[data-tic]").forEach(b=>b.addEventListener("click",()=>playTicTacToe(Number(b.dataset.tic))));
+ app.querySelector<HTMLButtonElement>("#ticReset")?.addEventListener("click",()=>{resetTicTacToe();render()});
+ app.querySelectorAll<HTMLButtonElement>("[data-memory]").forEach(b=>b.addEventListener("click",()=>memoryPick(Number(b.dataset.memory))));
+ app.querySelector<HTMLButtonElement>("#memoryReset")?.addEventListener("click",()=>{resetMemory();render()});
  app.querySelectorAll<HTMLButtonElement>("[data-play]").forEach(b=>b.addEventListener("click",()=>{state.active=b.dataset.play!;state.view="Game";render()}));
  app.querySelectorAll<HTMLButtonElement>("[data-fav]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.fav!;state.favorites.has(id)?state.favorites.delete(id):state.favorites.add(id);localStorage.setItem("pa-favorites",JSON.stringify([...state.favorites]));render()}));
  app.querySelectorAll<HTMLButtonElement>("[data-category]").forEach(b=>b.addEventListener("click",()=>{state.category=b.dataset.category!;render()}));
