@@ -9,12 +9,17 @@
     "typecheck": "tsc -b --pretty",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:icons": "tauri icon public/icon.svg",
+    "tauri:build": "npm run tauri:icons && tauri build"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@tauri-apps/cli": "^2.13.0"
   },
   "dependencies": {
     "chess.js": "^1.4.0"
