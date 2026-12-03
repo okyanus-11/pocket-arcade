@@ -42,7 +42,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     if (request.mode === "navigate") {
-      const cachedPage = (await cache.match(request)) ||
+      const cachedPage = (await cache.match(request, { ignoreSearch: true, ignoreVary: true })) ||
         (await cache.match(new URL("index.html", self.registration.scope))) ||
         (await cache.match(new URL("./", self.registration.scope)));
       if (cachedPage) return cachedPage;
