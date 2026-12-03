@@ -317,7 +317,8 @@ function cleanupActiveGame(){
 }
 window.addEventListener("pagehide",cleanupActiveGame);
 function render(){if(state.view==="Game"){shell(gameView());}else if(state.view==="Home"||state.view==="Games"||state.view==="Favorites"){shell(library());}else if(state.view==="Statistics"){shell(statsPage());}else if(state.view==="Achievements"){shell(achievementsPage());}else if(state.view==="Settings"){shell(settingsPage());}else{shell(library());}
- app.querySelectorAll<HTMLButtonElement>("[data-nono]").forEach(b=>{b.addEventListener("click",()=>toggleNonogram(Number(b.dataset.nono)));b.addEventListener("contextmenu",e=>{e.preventDefault();toggleNonogram(Number(b.dataset.nono),true);});});
+ app.querySelector<HTMLDivElement>("#nonogramBoard")?.addEventListener("click",e=>{const cell=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-nono]");if(cell)toggleNonogram(Number(cell.dataset.nono));});
+ app.querySelector<HTMLDivElement>("#nonogramBoard")?.addEventListener("contextmenu",e=>{const cell=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-nono]");if(cell){e.preventDefault();toggleNonogram(Number(cell.dataset.nono),true);}});
  app.querySelector<HTMLButtonElement>("#nonoCheck")?.addEventListener("click",checkNonogram);
  app.querySelector<HTMLButtonElement>("#nonoReset")?.addEventListener("click",()=>{resetNonogram();winRecorded=false;render()});
  app.querySelector<HTMLButtonElement>("#breakoutStart")?.addEventListener("click",startBreakout);
@@ -330,11 +331,11 @@ function render(){if(state.view==="Game"){shell(gameView());}else if(state.view=
  app.querySelectorAll<HTMLButtonElement>("[data-block]").forEach(b=>b.addEventListener("click",()=>{const d=b.dataset.block;if(d==="left")moveBlock(-1);else if(d==="right")moveBlock(1);else if(d==="rotate")rotateBlock();else softDropBlock()}));
  app.querySelector<HTMLButtonElement>("#snakeStart")?.addEventListener("click",startSnake);
  app.querySelectorAll<HTMLButtonElement>("[data-snake-dir]").forEach(b=>b.addEventListener("click",()=>{const d=Number(b.dataset.snakeDir);if(Math.abs(d-snakeDirection)!==2)snakeNextDirection=d;if(!snakeStarted&&!snakeOver)startSnake()}));
- app.querySelectorAll<HTMLButtonElement>("[data-chess]").forEach(b=>b.addEventListener("click",()=>clickChess(b.dataset.chess as Square)));
+ app.querySelector<HTMLDivElement>("#chessBoard")?.addEventListener("click",e=>{const cell=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-chess]");if(cell)clickChess(cell.dataset.chess as Square);});
  app.querySelector<HTMLButtonElement>("#chessReset")?.addEventListener("click",()=>{resetChess();render()});
- app.querySelectorAll<HTMLButtonElement>("[data-reversi]").forEach(b=>b.addEventListener("click",()=>playReversi(Number(b.dataset.reversi))));
+ app.querySelector<HTMLDivElement>("#reversiBoard")?.addEventListener("click",e=>{const cell=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-reversi]");if(cell)playReversi(Number(cell.dataset.reversi));});
  app.querySelector<HTMLButtonElement>("#reversiReset")?.addEventListener("click",()=>{resetReversi();winRecorded=false;render()});
- app.querySelectorAll<HTMLButtonElement>("[data-checker]").forEach(b=>b.addEventListener("click",()=>clickCheckers(Number(b.dataset.checker))));
+ app.querySelector<HTMLDivElement>("#checkersBoard")?.addEventListener("click",e=>{const cell=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-checker]");if(cell)clickCheckers(Number(cell.dataset.checker));});
  app.querySelector<HTMLButtonElement>("#checkersReset")?.addEventListener("click",()=>{resetCheckers();winRecorded=false;render()});
  app.querySelectorAll<HTMLButtonElement>("[data-simon]").forEach(b=>b.addEventListener("click",()=>pressSimon(Number(b.dataset.simon))));
  app.querySelector<HTMLButtonElement>("#simonReset")?.addEventListener("click",()=>{resetSimon();render()});
@@ -344,14 +345,15 @@ function render(){if(state.view==="Game"){shell(gameView());}else if(state.view=
  app.querySelector<HTMLButtonElement>("#mazeReset")?.addEventListener("click",()=>{mazePlayer=10;mazeWon=false;winRecorded=false;render()});
  app.querySelectorAll<HTMLButtonElement>("[data-maze-dir]").forEach(b=>b.addEventListener("click",()=>{const d=b.dataset.mazeDir;if(d==="up")moveMaze(-1,0);if(d==="down")moveMaze(1,0);if(d==="left")moveMaze(0,-1);if(d==="right")moveMaze(0,1)}));
  app.querySelector<HTMLButtonElement>("#mineFlagToggle")?.addEventListener("click",()=>{mineFlagMode=!mineFlagMode;drawMines()});
- app.querySelectorAll<HTMLButtonElement>("[data-mine]").forEach(b=>{b.addEventListener("click",()=>mineFlagMode?toggleMineFlag(Number(b.dataset.mine)):revealMine(Number(b.dataset.mine)));b.addEventListener("contextmenu",e=>{e.preventDefault();toggleMineFlag(Number(b.dataset.mine));});});
+ app.querySelector<HTMLDivElement>("#mineBoard")?.addEventListener("click",e=>{const cell=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-mine]");if(cell)mineFlagMode?toggleMineFlag(Number(cell.dataset.mine)):revealMine(Number(cell.dataset.mine));});
+ app.querySelector<HTMLDivElement>("#mineBoard")?.addEventListener("contextmenu",e=>{const cell=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-mine]");if(cell){e.preventDefault();toggleMineFlag(Number(cell.dataset.mine));}});
  app.querySelector<HTMLButtonElement>("#mineReset")?.addEventListener("click",()=>{resetMines();render()});
- app.querySelectorAll<HTMLButtonElement>("[data-connect]").forEach(b=>b.addEventListener("click",()=>dropConnect(Number(b.dataset.connect))));
+ app.querySelector<HTMLDivElement>("#connectBoard")?.addEventListener("click",e=>{const cell=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-connect]");if(cell)dropConnect(Number(cell.dataset.connect));});
  app.querySelector<HTMLButtonElement>("#connectReset")?.addEventListener("click",()=>{resetConnect();winRecorded=false;render()});
  app.querySelector<HTMLButtonElement>("[data-daily]")?.addEventListener("click",()=>{cleanupActiveGame();state.active=getDailyGame().id;state.view="Game";winRecorded=false;recordPlay(state.active);render()});
  app.querySelector<HTMLButtonElement>("#soundToggle")?.addEventListener("click",()=>{soundEnabled=!soundEnabled;localStorage.setItem("pa-sound",String(soundEnabled));render()});
  app.querySelector<HTMLButtonElement>("#clearData")?.addEventListener("click",()=>{if(confirm("Clear all Pocket Arcade data stored in this browser?")){localStorage.removeItem("pa-stats");localStorage.removeItem("pa-favorites");localStorage.removeItem("pa-2048-best");localStorage.removeItem("pa-sound");location.reload();}});
- app.querySelectorAll<HTMLButtonElement>("[data-light]").forEach(b=>b.addEventListener("click",()=>{toggleLight(Number(b.dataset.light));drawLights()}));
+ app.querySelector<HTMLDivElement>("#lightsBoard")?.addEventListener("click",e=>{const cell=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-light]");if(cell){toggleLight(Number(cell.dataset.light));drawLights();}});
  app.querySelector<HTMLButtonElement>("#lightsReset")?.addEventListener("click",()=>{resetLights();winRecorded=false;drawLights()});
  app.querySelectorAll<HTMLButtonElement>("[data-take]").forEach(b=>b.addEventListener("click",()=>takeNim(Number(b.dataset.take))));
  app.querySelector<HTMLButtonElement>("#nimReset")?.addEventListener("click",()=>{resetNim();winRecorded=false;render()});
@@ -359,7 +361,7 @@ function render(){if(state.view==="Game"){shell(gameView());}else if(state.view=
  app.querySelector<HTMLButtonElement>("#typingStart")?.addEventListener("click",startTyping);
  app.querySelector<HTMLInputElement>("#typingInput")?.addEventListener("input",e=>{const target=e.currentTarget as HTMLInputElement;if(target.value.includes(" "))submitTyping(target.value.trim())});
  app.querySelector<HTMLInputElement>("#typingInput")?.addEventListener("keydown",e=>{const target=e.currentTarget as HTMLInputElement;if(e.key==="Enter")submitTyping(target.value)});
- app.querySelectorAll<HTMLButtonElement>("[data-tic]").forEach(b=>b.addEventListener("click",()=>playTicTacToe(Number(b.dataset.tic))));
+ app.querySelector<HTMLDivElement>("#ticBoard")?.addEventListener("click",e=>{const cell=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-tic]");if(cell)playTicTacToe(Number(cell.dataset.tic));});
  app.querySelector<HTMLButtonElement>("#ticReset")?.addEventListener("click",()=>{resetTicTacToe();winRecorded=false;render()});
  app.querySelector<HTMLDivElement>("#memoryBoard")?.addEventListener("click",e=>{const card=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-memory]");if(card)memoryPick(Number(card.dataset.memory));});
  app.querySelector<HTMLButtonElement>("#memoryReset")?.addEventListener("click",()=>{resetMemory();winRecorded=false;render()});
