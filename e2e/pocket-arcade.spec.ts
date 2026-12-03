@@ -137,8 +137,8 @@ test("redrawn puzzle and strategy boards keep accepting moves", async ({ page })
 
   await page.locator('[data-view="Games"]').click();
   await page.locator('[data-play="connect-four"]').click();
-  await page.locator('[data-connect="0"]').click();
-  await page.locator('[data-connect="1"]').click();
+  await page.locator('[data-connect="0"]').first().click();
+  await page.locator('[data-connect="1"]').first().click();
   await expect(page.locator(".connect-cell.red")).toHaveCount(1);
   await expect(page.locator(".connect-cell.yellow")).toHaveCount(1);
 
