@@ -6,6 +6,7 @@ self.addEventListener("install", (event) => {
     const scope = self.registration.scope;
     const urls = [
       new URL("./", scope).href,
+      new URL("index.html", scope).href,
       new URL("manifest.webmanifest", scope).href,
       new URL("icon.svg", scope).href
     ];
@@ -47,6 +48,7 @@ self.addEventListener("fetch", (event) => {
         return response;
       } catch {
         return (await cache.match(request)) ||
+          (await cache.match(new URL("index.html", self.registration.scope))) ||
           (await cache.match(new URL("./", self.registration.scope)));
       }
     }
