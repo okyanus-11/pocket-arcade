@@ -13,6 +13,6 @@ for (const entry of Object.values(manifest)) {
 
 await writeFile(
   "dist/precache-manifest.json",
-  JSON.stringify([...assets].sort(), null, 2) + "\\n"
+  JSON.stringify([...assets].sort(), null, 2) + String.fromCharCode(10)
 );
 console.log(`Generated offline precache manifest with ${assets.size} production assets.`);
