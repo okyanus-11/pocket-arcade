@@ -75,7 +75,7 @@ test("Nim updates turns and remaining counters", async ({ page }) => {
   await expect(page.locator("#nimStatus")).toHaveText("Player 2's turn · 18 remaining");
 });
 
-test("service worker installs and the app reloads offline", async ({ page, context }) => {
+test("the app and hashed JavaScript/CSS assets work after an offline reload", async ({ page, context }) => {
   await page.goto("/");
   await page.evaluate(async () => {
     if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable");
@@ -83,37 +83,38 @@ test("service worker installs and the app reloads offline", async ({ page, conte
   });
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
+  const cachedAssetCount = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    const cache = await caches.open(keys.find(key => key.startsWith("pocket-arcade-"))!);
+    return (await cache.keys()).filter(request => /\.js$|\.css$/.test(new URL(request.url).pathname)).length;
+  });
+  expect(cachedAssetCount).toBeGreaterThanOrEqual(2);
+
   await context.setOffline(true);
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("main h1")).toHaveText("Home");
+  await expect(page.locator("[data-play]")).toHaveCount(21);
 });
 
-test("Memory Match recovers cleanly when leaving during a mismatched pair", async ({ page }) => {
+test("Memory Match accepts two cards and clears a pending mismatch on navigation", async ({ page }) => {
+  await page.addInitScript(() => {
+    // Stable sort leaves the original paired deck order intact for a deterministic mismatch.
+    Math.random = () => 0.5;
+  });
   await page.goto("/");
   await page.locator('[data-play="memory-match"]').click();
 
-  const cards = page.locator("[data-memory]");
-  let foundMismatch = false;
-  for (let index = 0; index < 16; index += 2) {
-    await cards.nth(index).click();
-    await cards.nth(index + 1).click();
-    const openUnmatched = await cards.evaluateAll(elements =>
-      elements.filter(element => !element.classList.contains("matched") && element.textContent !== "?").length
-    );
-    if (openUnmatched === 2) {
-      foundMismatch = true;
-      break;
-    }
-  }
-  expect(foundMismatch).toBe(true);
+  await page.locator('[data-memory="0"]').click();
+  await page.locator('[data-memory="2"]').click();
+  await expect(page.locator("#memoryMoves")).toHaveText("1");
+  await expect(page.locator('[data-memory="0"]')).not.toHaveText("?");
+  await expect(page.locator('[data-memory="2"]')).not.toHaveText("?");
 
   await page.locator('[data-view="Games"]').click();
   await page.locator('[data-play="memory-match"]').click();
-  const firstUnmatched = page.locator(".memory-card:not(.matched)").first();
-  await firstUnmatched.click();
 
-  const openAfterResume = await cards.evaluateAll(elements =>
-    elements.filter(element => !element.classList.contains("matched") && element.textContent !== "?").length
-  );
-  expect(openAfterResume).toBe(1);
+  await page.locator('[data-memory="0"]').click();
+  await expect(page.locator("#memoryMoves")).toHaveText("1");
+  await expect(page.locator('[data-memory="0"]')).not.toHaveText("?");
+  await expect(page.locator('[data-memory="2"]')).toHaveText("?");
 });
