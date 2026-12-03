@@ -10,6 +10,29 @@ test("all 21 games open with a visible playable surface and no page errors", asy
   const ids = await entries.evaluateAll(elements =>
     elements.map(element => (element as HTMLButtonElement).dataset.play!)
   );
+  const restartControls: Record<string, string> = {
+    snake: "#snakeStart",
+    blockfall: "#blockStart",
+    pong: "#pongStart",
+    breakout: "#breakoutStart",
+    "sky-dodge": "#skyStart",
+    "2048": "#reset2048",
+    minesweeper: "#mineReset",
+    sudoku: "#sudokuReset",
+    "lights-out": "#lightsReset",
+    "memory-match": "#memoryReset",
+    nonogram: "#nonoReset",
+    "maze-escape": "#mazeReset",
+    "tic-tac-toe": "#ticReset",
+    "connect-four": "#connectReset",
+    reversi: "#reversiReset",
+    checkers: "#checkersReset",
+    chess: "#chessReset",
+    nim: "#nimReset",
+    simon: "#simonReset",
+    "reaction-test": "#reactionButton",
+    "typing-sprint": "#typingStart"
+  };
 
   for (const id of ids) {
     const launch = page.locator(`[data-play="${id}"]`);
@@ -19,6 +42,11 @@ test("all 21 games open with a visible playable surface and no page errors", asy
     await expect(page.locator("main h1")).toHaveText(title);
     await expect(page.locator(".game-panel")).toBeVisible();
     await expect(page.locator(".game-panel button, .game-panel input, .game-panel canvas").first()).toBeVisible();
+
+    const restart = page.locator(restartControls[id]);
+    await expect(restart).toBeVisible();
+    await restart.click();
+    await expect(page.locator(".game-panel")).toBeVisible();
 
     await page.locator('[data-view="Games"]').click();
     await expect(page.locator(`[data-play="${id}"]`)).toBeVisible();
