@@ -97,7 +97,7 @@ test("the app and hashed JavaScript/CSS assets work after an offline reload", as
   console.log("PWA cached paths:", JSON.stringify(cacheState));
   expect(cacheState).toContain("/");
   expect(cacheState).toContain("/index.html");
-  expect(cacheState.filter(path => /\\.js$|\\.css$/.test(path)).length).toBeGreaterThanOrEqual(2);
+  expect(cacheState.filter(path => path.endsWith(".js") || path.endsWith(".css")).length).toBeGreaterThanOrEqual(2);
 
   await context.setOffline(true);
   const offlineFetch = await page.evaluate(async () => {
