@@ -311,7 +311,7 @@ function cleanupActiveGame(){
  if(breakoutTimer)clearInterval(breakoutTimer);breakoutTimer=undefined;breakoutRunning=false;
  if(skyTimer)clearInterval(skyTimer);skyTimer=undefined;skyRunning=false;
  if(simonTimer)clearTimeout(simonTimer);simonTimer=undefined;simonSequence=[];simonLocked=false;simonFlash=-1;
- if(memoryTimer)clearTimeout(memoryTimer);memoryTimer=undefined;memoryLocked=false;
+ if(memoryTimer)clearTimeout(memoryTimer);memoryTimer=undefined;memoryOpen=[];memoryLocked=false;
  if(reactionTimeout)clearTimeout(reactionTimeout);reactionTimeout=undefined;reactionState="idle";
  if(typingInterval)clearInterval(typingInterval);typingInterval=undefined;typingActive=false;
 }
