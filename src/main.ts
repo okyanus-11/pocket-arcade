@@ -361,7 +361,7 @@ function render(){if(state.view==="Game"){shell(gameView());}else if(state.view=
  app.querySelector<HTMLInputElement>("#typingInput")?.addEventListener("keydown",e=>{const target=e.currentTarget as HTMLInputElement;if(e.key==="Enter")submitTyping(target.value)});
  app.querySelectorAll<HTMLButtonElement>("[data-tic]").forEach(b=>b.addEventListener("click",()=>playTicTacToe(Number(b.dataset.tic))));
  app.querySelector<HTMLButtonElement>("#ticReset")?.addEventListener("click",()=>{resetTicTacToe();winRecorded=false;render()});
- app.querySelectorAll<HTMLButtonElement>("[data-memory]").forEach(b=>b.addEventListener("click",()=>memoryPick(Number(b.dataset.memory))));
+ app.querySelector<HTMLDivElement>("#memoryBoard")?.addEventListener("click",e=>{const card=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-memory]");if(card)memoryPick(Number(card.dataset.memory));});
  app.querySelector<HTMLButtonElement>("#memoryReset")?.addEventListener("click",()=>{resetMemory();winRecorded=false;render()});
  app.querySelectorAll<HTMLButtonElement>("[data-play]").forEach(b=>b.addEventListener("click",()=>{cleanupActiveGame();state.active=b.dataset.play!;state.view="Game";winRecorded=false;recordPlay(state.active);render()}));
  app.querySelectorAll<HTMLButtonElement>("[data-fav]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.fav!;state.favorites.has(id)?state.favorites.delete(id):state.favorites.add(id);localStorage.setItem("pa-favorites",JSON.stringify([...state.favorites]));render()}));
@@ -375,10 +375,8 @@ const next=app.querySelector<HTMLInputElement>("#search");next?.focus();next?.se
 }
 window.addEventListener("keydown",e=>{if(state.active==="breakout"){if(e.key==="ArrowLeft"||e.key==="a")breakoutPaddle=Math.max(0,breakoutPaddle-20);if(e.key==="ArrowRight"||e.key==="d")breakoutPaddle=Math.min(340,breakoutPaddle+20);drawBreakout();}if(state.active==="sky-dodge"){if(e.key==="ArrowLeft"||e.key==="a")skyPlayer=Math.max(20,skyPlayer-20);if(e.key==="ArrowRight"||e.key==="d")skyPlayer=Math.min(400,skyPlayer+20);drawSky();}if(state.active==="pong"){if(e.key==="w"||e.key==="ArrowUp")pongY=Math.max(0,pongY-18);if(e.key==="s"||e.key==="ArrowDown")pongY=Math.min(210,pongY+18);drawPong();}if(state.active==="blockfall"){if(e.key==="ArrowLeft")moveBlock(-1);if(e.key==="ArrowRight")moveBlock(1);if(e.key==="ArrowDown")softDropBlock();if(e.key==="ArrowUp")rotateBlock();}if(state.active==="snake"){const dirs:Record<string,number>={ArrowUp:0,w:0,ArrowRight:1,d:1,ArrowDown:2,s:2,ArrowLeft:3,a:3};const d=dirs[e.key];if(d!==undefined){e.preventDefault();if(Math.abs(d-snakeDirection)!==2)snakeNextDirection=d;if(!snakeStarted&&!snakeOver)startSnake();}}if(state.active==="maze-escape"){const moves:Record<string,[number,number]>={ArrowUp:[-1,0],w:[-1,0],ArrowDown:[1,0],s:[1,0],ArrowLeft:[0,-1],a:[0,-1],ArrowRight:[0,1],d:[0,1]};const move=moves[e.key];if(move){e.preventDefault();moveMaze(move[0],move[1]);}}if(state.active==="2048"&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();move2048(e.key.slice(5).toLowerCase());}});
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}service-worker.js`).catch((error: unknown) => {
-      console.error("Pocket Arcade offline support could not be registered:", error);
-    });
-  }, { once: true });
+  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}service-worker.js`).catch((error: unknown) => {
+    console.error("Pocket Arcade offline support could not be registered:", error);
+  });
 }
 render();
