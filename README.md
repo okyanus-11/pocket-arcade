@@ -59,6 +59,7 @@ Quality checks:
 npm run typecheck
 npm test
 npm run build
+npm run test:e2e
 npm audit --audit-level=moderate
 ```
 
@@ -90,6 +91,7 @@ Favorites, play history, achievements, and game records are stored locally in th
 | `npm run dev` | Start the Vite development server |
 | `npm run typecheck` | Run strict TypeScript checks |
 | `npm test` | Run unit tests |
+| `npm run test:e2e` | Run Chromium browser and offline-PWA tests |
 | `npm run build` | Build the web app |
 | `npm run tauri:dev` | Run the desktop app in development |
 | `npm run tauri:build` | Generate app icons and build Windows installers |
