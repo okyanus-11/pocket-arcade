@@ -62,6 +62,8 @@ test("Tic-Tac-Toe accepts a move and its restart control resets the board", asyn
   const firstCell = page.locator('[data-tic="0"]');
   await firstCell.click();
   await expect(firstCell).toHaveText("X");
+  await page.locator('[data-tic="1"]').click();
+  await expect(page.locator('[data-tic="1"]')).toHaveText("O");
 
   await page.locator("#ticReset").click();
   await expect(firstCell).toHaveText("");
@@ -117,4 +119,38 @@ test("Memory Match accepts two cards and clears a pending mismatch on navigation
   await expect(page.locator("#memoryMoves")).toHaveText("1");
   await expect(page.locator('[data-memory="0"]')).not.toHaveText("?");
   await expect(page.locator('[data-memory="2"]')).toHaveText("?");
+});
+
+test("redrawn puzzle and strategy boards keep accepting moves", async ({ page }) => {
+  await page.goto("/");
+
+  await page.locator('[data-play="lights-out"]').click();
+  await page.locator('[data-light="0"]').click();
+  await page.locator('[data-light="1"]').click();
+  await expect(page.locator("#lightsMoves")).toHaveText("2");
+
+  await page.locator('[data-view="Games"]').click();
+  await page.locator('[data-play="nonogram"]').click();
+  await page.locator('[data-nono="0"]').click();
+  await page.locator('[data-nono="1"]').click();
+  await expect(page.locator('[data-nono="1"]')).toHaveClass(/filled/);
+
+  await page.locator('[data-view="Games"]').click();
+  await page.locator('[data-play="connect-four"]').click();
+  await page.locator('[data-connect="0"]').click();
+  await page.locator('[data-connect="1"]').click();
+  await expect(page.locator(".connect-cell.red")).toHaveCount(1);
+  await expect(page.locator(".connect-cell.yellow")).toHaveCount(1);
+
+  await page.locator('[data-view="Games"]').click();
+  await page.locator('[data-play="reversi"]').click();
+  await page.locator('#reversiBoard button:has(.legal-dot)').first().click();
+  await page.locator('#reversiBoard button:has(.legal-dot)').first().click();
+  await expect(page.locator("#reversiBoard .disc")).toHaveCount(6);
+
+  await page.locator('[data-view="Games"]').click();
+  await page.locator('[data-play="chess"]').click();
+  await page.locator('[data-chess="e2"]').click();
+  await page.locator('[data-chess="e4"]').click();
+  await expect(page.locator('[data-chess="e4"] .chess-piece')).toBeVisible();
 });
