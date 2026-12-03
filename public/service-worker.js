@@ -1,4 +1,4 @@
-const CACHE_NAME = "pocket-arcade-shell-v3";
+const CACHE_NAME = "pocket-arcade-shell-v4";
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -42,14 +42,20 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     if (request.mode === "navigate") {
+      const cachedPage = (await cache.match(request)) ||
+        (await cache.match(new URL("index.html", self.registration.scope))) ||
+        (await cache.match(new URL("./", self.registration.scope)));
+      if (cachedPage) return cachedPage;
+
       try {
         const response = await fetch(request);
         if (response.ok) await cache.put(request, response.clone());
         return response;
       } catch {
-        return (await cache.match(request)) ||
-          (await cache.match(new URL("index.html", self.registration.scope))) ||
-          (await cache.match(new URL("./", self.registration.scope)));
+        return new Response("Pocket Arcade is not available offline yet.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain" }
+        });
       }
     }
 
