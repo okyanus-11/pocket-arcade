@@ -78,6 +78,10 @@ test("Nim updates turns and remaining counters", async ({ page }) => {
 });
 
 test("the app and hashed JavaScript/CSS assets work after an offline reload", async ({ page, context }) => {
+  page.on("requestfailed", request => console.log("PWA request failed:", request.url(), request.failure()?.errorText));
+  page.on("pageerror", error => console.log("PWA page error:", error.message));
+  page.on("console", message => { if (message.type() === "error") console.log("PWA console error:", message.text()); });
+
   await page.goto("/");
   await page.evaluate(async () => {
     if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable");
@@ -85,15 +89,30 @@ test("the app and hashed JavaScript/CSS assets work after an offline reload", as
   });
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
-  const cachedAssetCount = await page.evaluate(async () => {
+  const cacheState = await page.evaluate(async () => {
     const keys = await caches.keys();
     const cache = await caches.open(keys.find(key => key.startsWith("pocket-arcade-"))!);
-    return (await cache.keys()).filter(request => /\.js$|\.css$/.test(new URL(request.url).pathname)).length;
+    return (await cache.keys()).map(request => new URL(request.url).pathname);
   });
-  expect(cachedAssetCount).toBeGreaterThanOrEqual(2);
+  console.log("PWA cached paths:", JSON.stringify(cacheState));
+  expect(cacheState).toContain("/");
+  expect(cacheState).toContain("/index.html");
+  expect(cacheState.filter(path => /\\.js$|\\.css$/.test(path)).length).toBeGreaterThanOrEqual(2);
 
   await context.setOffline(true);
+  const offlineFetch = await page.evaluate(async () => {
+    const response = await fetch("./");
+    return { status: response.status, bodyStart: (await response.text()).slice(0, 100) };
+  }).catch(error => ({ error: String(error) }));
+  console.log("PWA offline fetch:", JSON.stringify(offlineFetch));
+
   await page.reload({ waitUntil: "domcontentloaded" });
+  const offlineDocument = await page.evaluate(() => ({
+    url: location.href,
+    title: document.title,
+    body: document.body.innerText.slice(0, 300)
+  })).catch(error => ({ error: String(error) }));
+  console.log("PWA offline document:", JSON.stringify(offlineDocument));
   await expect(page.locator("main h1")).toHaveText("Home");
   await expect(page.locator("[data-play]")).toHaveCount(21);
 });
