@@ -24,9 +24,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
+      - name: Detect GitHub Pages configuration
+        id: pages
+        uses: actions/configure-pages@v5
+        continue-on-error: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -39,4 +40,5 @@ jobs:
         with:
           path: dist
       - id: deployment
+        if: steps.pages.outcome == 'success'
         uses: actions/deploy-pages@v4
