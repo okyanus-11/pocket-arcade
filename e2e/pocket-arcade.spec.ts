@@ -153,4 +153,19 @@ test("redrawn puzzle and strategy boards keep accepting moves", async ({ page })
   await page.locator('[data-chess="e2"]').click();
   await page.locator('[data-chess="e4"]').click();
   await expect(page.locator('[data-chess="e4"] .chess-piece')).toBeVisible();
+
+  await page.locator('[data-view="Games"]').click();
+  await page.locator('[data-play="checkers"]').click();
+  await page.locator('[data-checker="40"]').click();
+  await expect(page.locator('[data-checker="33"]')).toHaveClass(/target/);
+  await page.locator('[data-checker="33"]').click();
+  await expect(page.locator('[data-checker="33"] .checker-piece')).toBeVisible();
+
+  await page.locator('[data-view="Games"]').click();
+  await page.locator('[data-play="minesweeper"]').click();
+  await page.locator("#mineFlagToggle").click();
+  await page.locator('[data-mine="0"]').click();
+  await page.locator('[data-mine="1"]').click();
+  await expect(page.locator('[data-mine="0"]')).toHaveText("⚑");
+  await expect(page.locator('[data-mine="1"]')).toHaveText("⚑");
 });
