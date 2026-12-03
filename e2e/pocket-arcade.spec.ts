@@ -59,3 +59,33 @@ test("service worker installs and the app reloads offline", async ({ page, conte
   await page.reload();
   await expect(page.locator("main h1")).toHaveText("Home");
 });
+
+test("Memory Match recovers cleanly when leaving during a mismatched pair", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-play="memory-match"]').click();
+
+  const cards = page.locator("[data-memory]");
+  let foundMismatch = false;
+  for (let index = 0; index < 16; index += 2) {
+    await cards.nth(index).click();
+    await cards.nth(index + 1).click();
+    const openUnmatched = await cards.evaluateAll(elements =>
+      elements.filter(element => !element.classList.contains("matched") && element.textContent !== "?").length
+    );
+    if (openUnmatched === 2) {
+      foundMismatch = true;
+      break;
+    }
+  }
+  expect(foundMismatch).toBe(true);
+
+  await page.locator('[data-view="Games"]').click();
+  await page.locator('[data-play="memory-match"]').click();
+  const firstUnmatched = page.locator(".memory-card:not(.matched)").first();
+  await firstUnmatched.click();
+
+  const openAfterResume = await cards.evaluateAll(elements =>
+    elements.filter(element => !element.classList.contains("matched") && element.textContent !== "?").length
+  );
+  expect(openAfterResume).toBe(1);
+});
