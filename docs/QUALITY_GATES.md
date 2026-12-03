@@ -6,11 +6,12 @@ Pocket Arcade is not considered release-ready until every gate below is verified
 
 - [ ] Strict TypeScript check passes.
 - [ ] Unit tests pass.
+- [ ] Chromium browser tests open all 21 games and verify core interactions.
 - [ ] Production web build passes.
 - [ ] npm audit reports no moderate, high, or critical vulnerabilities.
 - [ ] Windows Tauri build produces both NSIS and MSI installers.
 - [ ] GitHub Pages deployment completes successfully.
-- [ ] Installed PWA opens offline after first online visit.
+- [ ] Installed PWA opens offline after first online visit, verified in a browser test.
 - [ ] Desktop build opens and runs without network access.
 - [ ] All 21 games have working restart paths and input controls.
 
