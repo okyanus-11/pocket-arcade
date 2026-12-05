@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadFavorites, loadStats } from "../src/storage";
 
 function storageWith(value: string | null) {
-  return { getItem: () => value } as Storage;
+  return { getItem: () => value } as unknown as Storage;
 }
 
 describe("safe local storage loading", () => {
