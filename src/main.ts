@@ -7,7 +7,7 @@ import { checkersGetMoves, checkersOwner, connectFourHasFour, nonogramSolved, re
 import { games, type Game } from "./games/catalog";
 import { loadFavorites, loadStats } from "./storage";
 
-type PlayerStats = { gamesPlayed:number; gamesWon:number; uniqueGames:string[]; winsByGame:Record<string,number> };
+
 const stats=loadStats(); let winRecorded=false;
 let soundEnabled=localStorage.getItem('pa-sound')==='true';let audioContext:AudioContext|undefined;
 function playTone(frequency:number,duration=0.08){if(!soundEnabled)return;const AudioContextClass=window.AudioContext;if(!AudioContextClass)return;audioContext??=new AudioContextClass();if(audioContext.state==='suspended')void audioContext.resume();const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type='sine';oscillator.frequency.value=frequency;gain.gain.setValueAtTime(0.035,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,audioContext.currentTime+duration);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start();oscillator.stop(audioContext.currentTime+duration);}
