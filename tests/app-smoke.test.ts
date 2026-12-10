@@ -10,6 +10,7 @@ describe("Pocket Arcade application smoke test", () => {
       uniqueGames: ['<img src=x onerror="alert(1)">'],
       winsByGame: {},
     }));
+    localStorage.setItem("pa-2048-best", '<img src=x onerror="alert(1)">');
     await import("../src/main");
 
     expect(document.querySelectorAll("[data-play]")).toHaveLength(21);
@@ -22,6 +23,10 @@ describe("Pocket Arcade application smoke test", () => {
       entry.click();
       expect(document.querySelector("h1")?.textContent).toBe(expectedTitle);
       expect(document.querySelector(".game-panel")).not.toBeNull();
+      if (id === "2048") {
+        expect(document.querySelector("#best2048 img")).toBeNull();
+        expect(document.querySelector("#best2048")?.textContent).toBe("0");
+      }
       expect(document.querySelector('[data-view="Games"]')).not.toBeNull();
       document.querySelector<HTMLButtonElement>('[data-view="Games"]')!.click();
       expect(document.querySelector('[data-play="' + id + '"]')).not.toBeNull();
