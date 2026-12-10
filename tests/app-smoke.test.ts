@@ -4,6 +4,12 @@ describe("Pocket Arcade application smoke test", () => {
   it("renders and opens all games and saves local app preferences", async () => {
     document.body.innerHTML = '<div id="app"></div>';
     localStorage.clear();
+    localStorage.setItem("pa-stats", JSON.stringify({
+      gamesPlayed: 0,
+      gamesWon: 0,
+      uniqueGames: ['<img src=x onerror="alert(1)">'],
+      winsByGame: {},
+    }));
     await import("../src/main");
 
     expect(document.querySelectorAll("[data-play]")).toHaveLength(21);
@@ -27,6 +33,8 @@ describe("Pocket Arcade application smoke test", () => {
 
     document.querySelector<HTMLButtonElement>('[data-view="Statistics"]')!.click();
     expect(document.querySelector(".stat-card strong")?.textContent).toBe("21");
+    expect(document.querySelector(".history-list img")).toBeNull();
+    expect(document.querySelector(".history-list")?.innerHTML).toContain("&lt;img");
 
     document.querySelector<HTMLButtonElement>('[data-view="Achievements"]')!.click();
     expect(document.querySelectorAll(".achievement")).toHaveLength(5);
